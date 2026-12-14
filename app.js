@@ -255,6 +255,28 @@
   });
   fitNames();
   document.fonts?.ready.then(fitNames);
+
+  // The fragment keeps section links usable on a static GitHub Pages site.
+  const feedLink = $('#feed-link');
+  const communitiesLink = $('#communities-link');
+  const communities = $('#communities-view');
+  const renderSection = () => {
+    const showCommunities = location.hash === '#communities';
+    communities.hidden = !showCommunities;
+    $('#stories').hidden = showCommunities;
+    $('#posts').hidden = showCommunities;
+    const currentLink = showCommunities ? communitiesLink : feedLink;
+    const otherLink = showCommunities ? feedLink : communitiesLink;
+    currentLink.setAttribute('aria-current', 'page');
+    currentLink.parentElement.classList.add('is-active');
+    otherLink.removeAttribute('aria-current');
+    otherLink.parentElement.classList.remove('is-active');
+    document.title = showCommunities ? 'VK — сообщества' : 'VK — лента';
+    if (!showCommunities) fitNames();
+  };
+  addEventListener('hashchange', renderSection);
+  renderSection();
+
   $('#chats').append(...CHATS.map((c, i) => el(`<li data-i="${i}" aria-label="${c.name}" title="${c.name}"><img src="${c.img}" alt=""><span class="chats__label" aria-hidden="true"><span class="chats__x"><i>Отправить</i></span> ${c.dat}</span></li>`)));
 
   // ---------- top bar: gone the moment you scroll down, back on the way up ----------
@@ -304,6 +326,7 @@
 
   // ---------- VK logo: glides back to the top (like #top, but smooth and without touching the address) ----------
   $('.logo').addEventListener('click', (e) => {
+    if (!communities.hidden) return;
     e.preventDefault();
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' });
@@ -312,7 +335,7 @@
   // ---------- dead ends: everything that looks clickable but leads nowhere answers with an «error» ----------
   // text-like things shake left-right (like the left menu); square things turn back and forth around their centre
   const DEAD = [
-    ['.menu li', 'is-shake'],
+    ['.menu li:not(.menu__route)', 'is-shake'],
     ['.nav__foot a', 'is-shake'],
     ['.create', 'is-shake'],
     ['.post__who', 'is-shake'],

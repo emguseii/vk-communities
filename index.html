@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>VK — лента</title>
-  <link rel="stylesheet" href="styles.css?v=20261216j">
+  <link rel="stylesheet" href="styles.css?v=20261216k">
   <!-- held hidden until the fonts (SF Symbols live in SF Pro) are in, then everything blurs in step by step -->
   <script>document.documentElement.classList.add('ld')</script>
 </head>
@@ -42,12 +42,13 @@
       <div class="nav__inner">
         <a class="logo" href="#top" aria-label="ВКонтакте"><img src="assets/vk-logo.svg?v=2" width="40" height="40" alt=""></a>
         <ul class="menu">
-          <li class="is-active"><i class="sf sf-nav">&#x10039F;</i>Лента</li>
+          <li class="menu__route is-active"><a id="feed-link" href="#top" aria-current="page"><i class="sf sf-nav" aria-hidden="true">&#x10039F;</i>Лента</a></li>
           <li><i class="sf sf-nav">&#x10213A;</i>Сообщения</li>
           <li><i class="sf sf-nav">&#x100280;</i>Клипы</li>
           <li><i class="sf sf-nav">&#x100284;</i>Видео</li>
           <li><i class="sf sf-nav">&#x10046A;</i>Музыка</li>
           <li><i class="sf sf-nav">&#x100364;</i>Маркет</li>
+          <li class="menu__route"><a id="communities-link" href="#communities"><svg class="sf-nav" aria-hidden="true"><use href="#i-person"></use></svg>Сообщества</a></li>
           <li><i class="sf sf-nav">&#x10026A;</i>Профиль</li>
           <li><i class="sf sf-nav">&#x100360;</i>Ещё</li>
         </ul>
@@ -74,6 +75,10 @@
       </div>
       <div class="stories" id="stories"></div>
       <div class="posts" id="posts"></div>
+      <section class="communities" id="communities-view" aria-labelledby="communities-title" hidden>
+        <h1 id="communities-title">Сообщества</h1>
+        <p>Здесь появятся сообщества.</p>
+      </section>
     </main>
 
     <!-- RIGHT -->
@@ -106,6 +111,6 @@
     <div class="pip__scrub" aria-label="Перемотка"></div>
   </div>
   <div class="toast" id="toast"></div>
-  <script src="app.js?v=20261216j"></script>
+  <script src="app.js?v=20261216k"></script>
 </body>
 </html>
