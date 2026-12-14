@@ -859,12 +859,17 @@
     const posts = sel('.post').filter(onScreen);
     const parts = [
       { els: sel('.search, .player, .create, .me, .side__top .icon-btn') },
-      { els: sel('.logo, .menu li, .nav__foot') },
+      { els: sel('.menu li, .nav__foot') },
       { els: sel('.story-cell'), extra: posts, show: () => posts.forEach((p) => p.classList.add('is-in')),
         after: () => sel('.post').forEach((node) => io.observe(node)) },
       { els: sel('.chats li, .chats__all, .pip') },
     ];
-    let prev = Promise.resolve();
+    // the logo goes first, as soon as its own picture is in, and its edge glints until the last part is shown
+    const logo = $('.logo');
+    let prev = capped(picsIn([logo])).then(() => {
+      blurIn([logo]);
+      logo.classList.add('is-loading');
+    }).then(frame);
     parts.forEach((part) => {
       const ready = capped(Promise.all([fontsIn, picsIn([...part.els, ...(part.extra || [])])]));
       prev = Promise.all([prev, ready]).then(() => {
@@ -873,7 +878,12 @@
         part.after?.();
       }).then(frame);
     });
-    prev.then(() => document.documentElement.classList.remove('ld'));
+    prev.then(() => {
+      document.documentElement.classList.remove('ld');
+      // the streak fades out on its way — it never jumps back or freezes mid-edge
+      logo.classList.replace('is-loading', 'is-loaded');
+      setTimeout(() => logo.classList.remove('is-loaded'), 400);
+    });
   };
 
   const start = () => {
