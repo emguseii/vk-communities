@@ -173,13 +173,28 @@ html.is-carrying.head-on .head-over { display: block; }
 .search:hover::before, .search:focus-within::before, .create:hover::before { opacity: 1; transform: none; }
 
 /* stories: top 88, 56×56, border 2.8, padding 2.8, gap 5.6, then 39 to posts */
-.stories { display: flex; gap: 5.6px; margin: 40px 0 39px; }
+.stories { display: flex; gap: 6px; margin: 40px 0 23px; }
+/* each story is signed underneath with its community; the avatars fill their cells — 6px apart */
+.story-cell { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 64px; }
+.story__name {
+  max-width: 64px; overflow: hidden; white-space: nowrap;
+  font-size: 12px; line-height: 14px; color: rgba(0, 0, 0, .6); text-align: center;
+}
+/* a name too long for the cell runs to the right edge and fades out there instead of «…» */
+.story__name.is-long {
+  width: 64px; text-align: left;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent);
+}
 .story {
-  width: 56px; height: 56px; padding: 2.8px;
-  border: 2.8px solid var(--accent); border-radius: calc(15.4px * var(--sm));
+  /* 64px: 3px ring, 3px gap, picture inside. --story-r is the outer corner; the picture's corner is the same
+     curve inset by ring + gap, so both stay concentric (the gap is even all the way round the corners) */
+  --story-r: calc(17.6px * var(--sm));
+  width: 64px; height: 64px; padding: 3px;
+  border: 3px solid var(--accent); border-radius: var(--story-r);
   cursor: pointer; transition: border-color .3s;
 }
-.story img { width: 100%; height: 100%; object-fit: cover; border-radius: calc(11.2px * var(--sm)); }
+.story img { width: 100%; height: 100%; object-fit: cover; border-radius: calc(var(--story-r) - 6px); }
 .story.is-seen { border-color: rgba(59, 59, 59, .15); }
 
 .posts { display: flex; flex-direction: column; gap: 32px; }
@@ -191,7 +206,8 @@ html.is-carrying.head-on .head-over { display: block; }
 .post__ava { width: 28px; height: 28px; border-radius: calc(8px * var(--sm)); object-fit: cover; }
 .post__who { position: relative; isolation: isolate; display: flex; align-items: center; gap: 8px; margin-right: auto; cursor: pointer; }
 .post__author { white-space: nowrap; }
-.post__more { position: relative; isolation: isolate; color: var(--grey); width: 28px; height: 28px; display: grid; place-items: center; }
+/* 36px square hit area (as tall as the author's hover plate), laid out as the old 28px box via −4px margins */
+.post__more { position: relative; isolation: isolate; color: var(--grey); width: 36px; height: 36px; margin: -4px; display: grid; place-items: center; }
 
 .post__body { display: flex; gap: 8px; align-items: stretch; }
 
@@ -257,7 +273,9 @@ html.is-carrying.head-on .head-over { display: block; }
    actions are lifted — as part of the actions it painted the video's corner white on every hover */
 .rail::before {
   content: ""; position: sticky; bottom: 0; z-index: 9; pointer-events: none;
-  align-self: flex-start; flex: none; margin-left: -4px; width: 300px;
+  /* exactly as wide as a comment with its hover plate (4px left of the avatar … 8px past the 300px column),
+     so a long line never sticks out past the fade */
+  align-self: flex-start; flex: none; margin-left: -5px; width: 312px;
   /* a tall, eased fade (140px) above the actions: the comment just above them is already gone */
   height: calc(var(--rail-h) + 140px); margin-bottom: calc(-1 * var(--rail-h));
   background: linear-gradient(to bottom, rgba(255,255,255,0.000) 0px, rgba(255,255,255,0.038) 18px, rgba(255,255,255,0.146) 35px, rgba(255,255,255,0.309) 52px, rgba(255,255,255,0.500) 70px, rgba(255,255,255,0.691) 88px, rgba(255,255,255,0.854) 105px, rgba(255,255,255,0.962) 122px, rgba(255,255,255,1.000) 140px);
@@ -283,7 +301,9 @@ html.is-carrying.head-on .head-over { display: block; }
 .pop {
   /* centred exactly on the icon: count 19 + gap 1 + half the 24px icon = 32, whole pixels */
   position: absolute; left: 100%; bottom: 32px;
-  padding-left: 2px;                                 /* part of the hit area, so the pointer never falls in a gap */
+  /* part of the hit area: 2px bridge to the icon, and 14px above and below the row, so a slightly diagonal pointer
+     path doesn't fall off the thin row — leaving it closed the menu and re-entering replayed the opening: the glitch */
+  padding: 14px 0 14px 2px;
   transform: translateY(50%);
   display: flex; align-items: center;
 }
@@ -333,23 +353,9 @@ html.is-carrying.head-on .head-over { display: block; }
   transition: none;   /* leaving: gone at once (see .pop__label) */
 }
 .act:has(> .act__icon:hover, > .act__num:hover) > .act__label { opacity: 1; filter: none; transform: none; transition: opacity .25s ease, filter .3s ease, transform .35s var(--spring); }
-.act--like > .act__label { top: -29px; left: 0; }   /* «Нравится / Не нравится» right above the like (same line as the reaction labels) */
+.act--like > .act__label, .act--share > .act__label { display: none; }   /* no «Нравится» / «Поделиться» captions: the column never moves */
 /* «Комментарии»: beside the icon, centred on it */
 .act--comment > .act__label { top: 2px; left: calc(100% + 8px); }
-/* «Поделиться»: above the icon, in the column itself — hovering the share pushes the comments and the like up
-   to make room. The room stays while the menu is open (only the words hide when an avatar is hovered, so its own
-   label can show), so nothing jumps under the pointer */
-.act--share > .act__label {
-  position: relative; left: auto; top: auto; order: -1; align-self: flex-start;
-  height: 0; margin-bottom: 0;
-  transition: height .35s var(--spring), margin-bottom .35s var(--spring);
-}
-/* the room opens on hovering the share and only closes once the pointer has left the actions altogether —
-   closing it while the pointer moved on to the like dropped the like 24px under the pointer: the glitch */
-.act--share.has-room > .act__label { height: 20px; margin-bottom: 4px; }
-.act--share:has(> .act__icon:hover, > .act__num:hover) > .act__label {
-  transition: height .35s var(--spring), margin-bottom .35s var(--spring), opacity .25s ease, filter .3s ease, transform .35s var(--spring);
-}
 .act.is-picking > .act__label { opacity: 0; filter: blur(8px); }
 /* the live comments and their reactions stay put while the menus are hovered — no hiding, no blur
    (blurring that whole 300px column every time the pointer entered the actions made the menus stutter) */
@@ -360,7 +366,18 @@ html.is-carrying.head-on .head-over { display: block; }
 .reaction img { display: block; pointer-events: none; }
 
 .peer .pop__face, .peer img { width: 28px; height: 28px; }
-.pop__item.peer { width: 34px; }   /* avatars packed close: 6px between them (hit areas still touch) */
+.pop__item.peer { width: 34px; }
+/* last in the share row: «Отправить другим» — a grey square with three dots */
+.peer--more .pop__face {
+  display: grid; place-items: center; border-radius: calc(8px * var(--sm));
+  background: rgba(0, 0, 0, .06); color: rgba(0, 0, 0, .55);
+  /* keeps the menu's own open/close animation (staggered after the avatars) — a transition of its own here
+     replaced it, so the square popped in at once */
+  transition: opacity .35s ease, filter .45s ease, translate .5s var(--spring), scale .5s var(--spring), background .2s, color .2s;
+  transition-delay: calc(var(--o, 0) * 45ms), calc(var(--o, 0) * 45ms), calc(var(--o, 0) * 45ms), calc(var(--o, 0) * 45ms), 0s, 0s;
+}
+.peer--more .pop__face svg { width: 18px; height: 18px; }
+.peer--more:hover .pop__face { background: rgba(0, 0, 0, .1); color: #000; }   /* avatars packed close: 6px between them (hit areas still touch) */
 .peer img { display: block; border-radius: calc(8px * var(--sm)); object-fit: cover; transition: opacity .2s; }
 .peer__ok {
   position: absolute; right: -3px; bottom: -3px;
@@ -398,18 +415,42 @@ html.is-carrying.head-on .head-over { display: block; }
   display: flex; flex-direction: column; align-items: flex-start;
 }
 .c {
+  /* one line: centred on the avatar; several lines (taller than the avatar): they start at the avatar's top */
   display: flex; align-items: center; gap: 8px; max-width: 100%;
+  position: relative;
   color: var(--black);
   max-height: 0; margin-top: 0; opacity: 0;
   filter: blur(12px); transform: translateY(6px);
-  transition: max-height .8s ease, margin-top .8s ease, opacity .8s ease, filter .9s ease, transform .9s cubic-bezier(.25, .8, .35, 1);
+  /* leaving: it fades and blurs away first, and only then its row closes — closing the row while it was still
+     visible let the rows below slide up over it, smearing the two together (the glitchy tail) */
+  transition: opacity .25s ease, filter .3s ease, transform .3s ease,
+    max-height .5s cubic-bezier(.4, 0, .2, 1) .22s, margin-top .5s cubic-bezier(.4, 0, .2, 1) .22s;
+  will-change: opacity, filter, transform;   /* its own layer: the blur never leaves stale pixels behind (Safari) */
 }
-.c__ava { position: relative; flex: none; width: 28px; height: 28px; }
+.c__ava { position: relative; flex: none; width: 28px; height: 28px; align-self: flex-start; }
 .c__ava > img:first-child { width: 28px; height: 28px; border-radius: calc(8px * var(--sm)); object-fit: cover; display: block; }
 /* micro label: the commenter's reaction on the avatar corner */
 .c__rx { position: absolute; right: -8px; bottom: -7px; width: 19px; height: 19px; transform: rotate(var(--rxr, -14deg)); filter: drop-shadow(0 1px 1.5px rgba(0,0,0,.18)); }
-.c__text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.c.is-on { max-height: 28px; opacity: 1; filter: none; transform: none; }
+.c__text {
+  line-height: 20px; overflow-wrap: anywhere;
+  margin-top: -2px; margin-bottom: -2px;   /* the first line's letters start right at the avatar's top edge */
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
+}
+/* hover: a soft plate under the whole comment, like the other hover plates */
+.c.is-on { pointer-events: auto; cursor: default; }
+.c::before {
+  content: ""; position: absolute; z-index: -1; inset: -4px -8px -4px -4px; pointer-events: none;
+  border-radius: calc(12px * var(--sm)); background: var(--field);
+  opacity: 0; transform: scale(.97); transition: opacity .2s ease, transform .3s var(--spring);
+}
+.c.is-on:hover::before { opacity: 1; transform: none; }
+.clist { isolation: isolate; }
+.c.is-on {
+  max-height: 72px; opacity: 1; filter: none; transform: none;
+  /* arriving: the row opens first, then the comment blurs in inside it */
+  transition: max-height .5s cubic-bezier(.4, 0, .2, 1), margin-top .5s cubic-bezier(.4, 0, .2, 1),
+    opacity .6s ease .2s, filter .7s ease .2s, transform .8s cubic-bezier(.25, .8, .35, 1) .2s;
+}
 .c.is-on ~ .c.is-on { margin-top: 12px; }
 
 /* ---------- reactions: avatar + reaction stickers clustered bottom-left, levitating ---------- */
@@ -629,6 +670,14 @@ html.is-dragging .chats { pointer-events: auto; }
 /* the light flashes up on release, then fades to nothing along with the object */
 @keyframes glowOut { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 0; } }
 .drag-ghost--chip::after { display: none; }
+/* light falling on it: a soft white gradient, from the side turned toward you, stronger with the tilt */
+.drag-sheen {
+  position: absolute; inset: 0; z-index: 6; pointer-events: none; border-radius: inherit;
+  background: radial-gradient(120% 120% at calc(50% - var(--lx, 0) * 70%) calc(50% + var(--ly, 0) * 70%),
+    rgba(255, 255, 255, .42), rgba(255, 255, 255, .12) 45%, rgba(255, 255, 255, 0) 75%);
+  opacity: var(--sheen, 0);
+  transition: opacity .18s ease-out;
+}
 .drag-ghost > canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .drag-ghost > img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .drag-ghost > .media__frame { width: 100%; height: 100%; }
@@ -753,7 +802,8 @@ html.is-dragging .chats li:not(.is-target) img, .chats.is-quiet li img { transfo
   content: ""; position: absolute; z-index: -1; inset: -4px -6px; border-radius: calc(10px * var(--sm));
   background: var(--field); opacity: 0; transform: scale(.96); transition: opacity .2s, transform .3s var(--spring);
 }
-.post__more::before { inset: 0; border-radius: calc(8px * var(--sm)); }
+/* «···»: the plate fills the whole 36px square — as tall as the author's plate, same corners */
+.post__more::before { inset: 0; border-radius: calc(10px * var(--sm)); }
 .post__who:hover::before, .post__more:hover::before { opacity: 1; transform: none; }
 .post__more { transition: color .2s; }
 .post__more:hover { color: var(--black); }
@@ -774,7 +824,16 @@ html.is-dragging .chats li:not(.is-target) img, .chats.is-quiet li img { transfo
    uses the separate `scale` property, so it stacks with the hover transforms instead of replacing them */
 .menu li { transition: color .2s; }
 /* a click on a menu item answers with an «error» shake: left-right, dying out with a bounce */
-.menu li.is-shake { animation: shake .3s cubic-bezier(.36, .07, .19, .97); }
+.is-shake { animation: shake .3s cubic-bezier(.36, .07, .19, .97); }
+/* square things say «no» by turning back and forth around their centre, dying out, blurred the same way */
+.is-wiggle { animation: wiggle .36s cubic-bezier(.36, .07, .19, .97); }
+@keyframes wiggle {
+  0%, 100% { rotate: 0deg; filter: blur(0); }
+  20% { rotate: -10deg; filter: blur(1.5px); }
+  45% { rotate: 8deg; filter: blur(1.2px); }
+  70% { rotate: -4deg; filter: blur(.6px); }
+  88% { rotate: 1.5deg; filter: blur(.2px); }
+}
 /* a short, quick «no»: smaller swings, fewer of them — and blurred while it shakes */
 @keyframes shake {
   0%, 100% { translate: 0 0; filter: blur(0); }

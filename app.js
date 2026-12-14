@@ -28,21 +28,23 @@
   ];
 
   const COMMENTS = {
-    beat: ['В точку', 'Чтож удачи!', 'Спорно, спорно', 'Ждём летом 🩵', 'Где посмотреть?', 'Обожаю Beat', 'Пойду на показ', 'Шикарная подборка', 'Сохранил', 'Кайф'],
-    eg: ['На репите весь день', 'Обложка 🔥', 'Burial опять сделал это', 'Ждём на дне рождения', 'Залетело в плейлист', 'Звук будущего', 'Спасибо за подборку', 'Сохранил', 'Вот это вайб', 'Наконец-то!'],
-    arzamas: ['В точку', 'Слушаю каждое утро', 'Спорно, спорно', 'Лучший курс', 'Сохранила', 'Вот это да', 'Пересматриваю', 'Чтож, умно'],
+    beat: ['В точку', 'Чтож удачи!', 'Спорно, спорно', 'Ждём летом 🩵', 'Где посмотреть?', 'Обожаю Beat', 'Пойду на показ', 'Шикарная подборка', 'Сохранил', 'Кайф', 'Смотрел на прошлом фестивале, до сих пор вспоминаю финальную сцену — зал аплодировал стоя', 'Было бы здорово, если бы показали ещё и в Петербурге, многие бы пришли', 'Документалка года, без преувеличения. Всем советую'],
+    eg: ['На репите весь день', 'Обложка 🔥', 'Burial опять сделал это', 'Ждём на дне рождения', 'Залетело в плейлист', 'Звук будущего', 'Спасибо за подборку', 'Сохранил', 'Вот это вайб', 'Наконец-то!', 'Слушаю второй день подряд и каждый раз нахожу что-то новое в звуке', 'Помню, как ставил его ранние треки ночью в машине — это возвращение ждал много лет', 'Обложка идеально попадает в настроение релиза'],
+    gorky: ['Уже заказал', 'Добавил в список', 'Отличная рецензия', 'Надо читать', 'Спасибо, Горький', 'Перевод прекрасный', 'Спорно, спорно', 'Где купить?', 'Сохранила', 'Прочитал за вечер', 'Читала эту книгу в оригинале, очень рада, что наконец вышел хороший перевод', 'Спасибо за рецензию — давно искал, с чего начать знакомство с автором', 'Отрывок прекрасный, теперь точно куплю бумажную версию'],
+    arzamas: ['В точку', 'Слушаю каждое утро', 'Спорно, спорно', 'Лучший курс', 'Сохранила', 'Вот это да', 'Пересматриваю', 'Чтож, умно', 'Слушаю этот курс по дороге на работу, очень хочется продолжения про XX век', 'Лекторы объясняют так, что сложные вещи становятся понятными с первого раза'],
   };
 
   const BEAT = { name: 'Beat Film Weekend', ava: A('beat-logo.png'), key: 'beat' };
   const ARZ = { name: 'Arzamas', ava: A('arzamas-ava.jpg'), key: 'arzamas' };
   const EG = { name: 'ethereal grooves', ava: A('eg/ava.jpg'), key: 'eg' };
+  const GK = { name: 'Горький. О книгах и чтении', ava: A('gorky/ava.jpg'), key: 'gorky' };
 
   const POSTS = [
     {
       author: BEAT, ratio: [619, 778.944],
       slides: ['beat-post-a.png', 'beat-430-2.jpg', 'beat-430-3.jpg'],
       text: 'Вчера мы открыли приём заявок в «Док Индустрию» 2027, а сегодня вспоминаем один из фильмов-победителей конкурсной программы, который можно посмотреть онлайн на полке Beat на Кинопоиске',
-      date: '3 дня назад', likes: 12, comments: 5, shares: 12, liked: 'heart',
+      date: '3 дня назад', likes: 12, comments: 5, shares: 12,
     },
     {
       author: ARZ, ratio: [1456, 946], slides: ['arzamas-post.png'],
@@ -133,12 +135,62 @@
       date: 'час назад', likes: 4, comments: 0, shares: 0,
     },
   ];
+  // Горький — latest posts, mixed in too
+  const GK_POSTS = [
+    {
+      author: GK, ratio: [16, 9], slides: ['gorky/troyanker.jpg'],
+      text: 'В 1981 году Аркадий Троянкер возглавил художественный отдел советского издательства «Книга». Вместе с Борисом Трофимовым он разработал его фирменный стиль, а заодно столкнулся с доносами, антисемитизмом и причудами издательского начальства. Публикуем фрагмент воспоминаний Троянкера о восьми годах работы в «Книге».',
+      date: '1 час назад', likes: 5, comments: 1, shares: 3,
+    },
+    {
+      author: GK, ratio: [16, 9], slides: ['gorky/reich.jpg'],
+      text: 'Спустя более полувека на русском языке наконец издали примечательный артефакт, на Западе уже давно ставший частью культурного архива — тоненькую книжку мемуаров сына Вильгельма Райха, любимого ученика Фрейда и автора термина «сексуальная революция». По просьбе «Горького» об этой книге рассказывает Андрей Гелианов.',
+      date: '3 часа назад', likes: 10, comments: 2, shares: 5,
+    },
+    {
+      author: GK, ratio: [16, 9], slides: ['gorky/spices.jpg'],
+      text: 'В конце XV века Португалия и Испания поделили между собой весь земной шар, договорившись считать линией отсчета меридиан, проходящий через острова Зеленого мыса. Об этом рассказывается в книге Роджера Кроули «Битва за пряности», о которой для «Горького» написала Мария Болотникова.',
+      date: '7 часов назад', likes: 13, comments: 1, shares: 1,
+    },
+    {
+      author: GK, ratio: [16, 9], slides: ['gorky/unamuno.jpg'],
+      text: 'В издательстве Des Esseintes Press вышел «Интимный дневник» Мигеля де Унамуно — важнейший текст для понимания зрелых идей испанского мыслителя и писателя. Предлагаем ознакомиться с предисловием к этому изданию.',
+      date: '3 дня назад', likes: 46, comments: 4, shares: 26,
+    },
+    {
+      author: GK, ratio: [16, 9], slides: ['gorky/mcneill.jpg'],
+      text: 'Чем важны были танцы для первобытных обществ? Как фаланга гоплитов произвела революцию в военном деле и политике? На эти и другие вопросы отвечает классическая книга Уильяма Мак-Нила «В едином ритме: танец и муштра в истории человечества», о которой специально для «Горького» написал Денис Букин.',
+      date: '3 дня назад', likes: 30, comments: 3, shares: 6,
+    },
+    {
+      author: GK, ratio: [16, 9], slides: ['gorky/richie.jpg'],
+      text: 'В издательстве talweg выходит «Внутреннее море» Дональда Ричи — путевые заметки американского киноведа, который в 1960-х путешествовал по островам между Хонсю, Сикоку и Кюсю. Публикуем отрывок о катании на осьминогах и поисках каменной кошки.',
+      date: '4 дня назад', likes: 29, comments: 2, shares: 8,
+    },
+    {
+      author: GK, ratio: [16, 9], slides: ['gorky/bodor.jpg'],
+      text: 'Эдуард Лукоянов прочитал роман Адама Бодора «Птицы Верховины» — и почувствовал себя там на своем месте. И вашем.',
+      date: '4 дня назад', likes: 11, comments: 1, shares: 5,
+    },
+    {
+      author: GK, ratio: [16, 9], slides: ['gorky/hinojosa.jpg'],
+      text: 'В «Издательстве города Хлор» вышел сборник «Кровь на свободе» Хосе Марии Инохосы, одного из первопроходцев испанского сюрреализма. Анна Растворова поговорила с переводчиком Денисом Безносовым о статусе «литературного неудачника» Инохосы и специфике сюрреалистического перевода.',
+      date: '4 дня назад', likes: 39, comments: 3, shares: 12,
+    },
+  ];
+  POSTS.push(...GK_POSTS);
+
   // interleave: every other post comes from ethereal grooves
   {
     const mixed = [];
     let e = 0;
     POSTS.forEach((p, i) => { mixed.push(p); if (e < EG_POSTS.length) mixed.push(EG_POSTS[e++]); });
     POSTS.splice(0, POSTS.length, ...mixed, ...EG_POSTS.slice(e));
+  }
+  // a new order on every load (Fisher–Yates)
+  for (let i = POSTS.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [POSTS[i], POSTS[j]] = [POSTS[j], POSTS[i]];
   }
 
   const CHATS = [
@@ -159,6 +211,14 @@
   const likeGlyph = (rid) => rid ? `<img src="${REACTIONS.find((r) => r.id === rid).src}" alt="">` : heartGlyph();
   // the smooth-corner factor from styles.css (1 where corner-shape isn't supported): radii set from here scale with it
   const SM = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sm')) || 1;
+  // typography: prepositions, conjunctions and particles never end a line — they stay with the next word;
+  // a dash never starts one. Runs twice so chains like «и в» are both glued
+  const NB_WORDS = 'в|во|и|й|к|ко|с|со|у|о|об|обо|а|на|по|за|из|изо|от|ото|до|не|ни|но|да|для|без|под|над|при|про|что|как|или|ли|бы|же|то|чем|чтобы|если|через|перед|между|the|a|an|of|in|on|at|to|and|or';
+  const NB_RE = new RegExp(`(^|[\\s(«„"\u00A0—–-])(${NB_WORDS}) +`, 'giu');
+  const nb = (t) => {
+    const glue = (x) => x.replace(NB_RE, '$1$2\u00A0');
+    return glue(glue(t)).replace(/ +([—–])/g, '\u00A0$1');
+  };
   const esc = (t) => t.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   const toastEl = $('#toast');
@@ -175,18 +235,26 @@
   const colVars = (i, n) => `--o:${i};--rest:${n - 1 - i}`;
 
   // ---------- static parts ----------
-  // stories: each avatar opens its owner's vertical fashion shot
+  // stories: the communities of the feed, each with a picture of theirs that has no text on it
   const STORIES = [
-    { who: PEOPLE[1], img: A('stories/s2.jpg'), time: '2 часа назад' },
-    { who: PEOPLE[3], img: A('stories/s4.jpg'), time: '4 часа назад' },
-    { who: PEOPLE[4], img: A('stories/s7.jpg'), time: '6 часов назад' },
-    { who: PEOPLE[5], img: A('stories/s6.jpg'), time: 'вчера' },
+    { who: { name: BEAT.name, img: BEAT.ava }, short: 'Beat Film', img: A('stories/c-beat.jpg'), time: '2 часа назад' },
+    { who: { name: GK.name, img: GK.ava }, short: 'Горький', img: A('stories/c-gorky.jpg'), time: '4 часа назад' },
+    { who: { name: EG.name, img: EG.ava }, short: 'ethereal grooves', img: A('stories/c-eg.jpg'), time: '6 часов назад' },
+    { who: { name: ARZ.name, img: ARZ.ava }, short: 'Arzamas', img: A('stories/c-arzamas.jpg'), time: 'вчера' },
   ];
   $('#stories').append(...STORIES.map((st, i) => {
-    const s = el(`<button class="story" aria-label="История: ${st.who.name}"><img src="${st.who.img}" alt=""></button>`);
-    s.onclick = () => openStory(i);
-    return s;
+    const cell = el(`<div class="story-cell"><button class="story" aria-label="История: ${st.who.name}"><img src="${st.who.img}" alt=""></button><span class="story__name">${st.short}</span></div>`);
+    $('.story', cell).onclick = () => openStory(i);
+    return cell;
   }));
+  const storyBtn = (i) => $('#stories').querySelectorAll('.story')[i];
+  // names that don't fit get a fade on the right (checked again once the web font is in)
+  const fitNames = () => document.querySelectorAll('.story__name').forEach((n) => {
+    n.classList.remove('is-long');
+    n.classList.toggle('is-long', n.scrollWidth > n.clientWidth + 1);
+  });
+  fitNames();
+  document.fonts?.ready.then(fitNames);
   $('#chats').append(...CHATS.map((c, i) => el(`<li data-i="${i}" aria-label="${c.name}" title="${c.name}"><img src="${c.img}" alt=""><span class="chats__label" aria-hidden="true">Отправить ${c.dat}</span></li>`)));
 
   // ---------- top bar: gone the moment you scroll down, back on the way up ----------
@@ -241,11 +309,35 @@
     scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' });
   });
 
-  // ---------- left menu: a click shakes the item like an error ----------
-  document.querySelectorAll('.menu li').forEach((li) => li.addEventListener('click', () => {
-    li.classList.remove('is-shake'); void li.offsetWidth; li.classList.add('is-shake');
-  }));
-  document.querySelectorAll('.menu li').forEach((li) => li.addEventListener('animationend', () => li.classList.remove('is-shake')));
+  // ---------- dead ends: everything that looks clickable but leads nowhere answers with an «error» ----------
+  // text-like things shake left-right (like the left menu); square things turn back and forth around their centre
+  const DEAD = [
+    ['.menu li', 'is-shake'],
+    ['.nav__foot a', 'is-shake'],
+    ['.create', 'is-shake'],
+    ['.post__who', 'is-shake'],
+    ['.player__track', 'is-shake'],
+    ['.c.is-on', 'is-shake'],
+    ['.me', 'is-wiggle'],
+    ['.icon-btn', 'is-wiggle'],          // notifications, all messages
+    ['.post__more', 'is-wiggle'],
+    ['.chats li', 'is-wiggle'],
+    ['.act--comment > .act__icon', 'is-wiggle'],
+  ];
+  const nope = (node, cls) => { node.classList.remove(cls); void node.offsetWidth; node.classList.add(cls); };
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('.player__ctrl, .pc, .pop')) return;     // the player's own buttons and the menus do work
+    for (const [sel, cls] of DEAD) {
+      const node = e.target.closest(sel);
+      if (!node) continue;
+      if (node.matches('a[href="#"]')) e.preventDefault();       // «#» would jump to the top
+      nope(node, cls);
+      return;
+    }
+  });
+  document.addEventListener('animationend', (e) => {
+    if (e.animationName === 'shake' || e.animationName === 'wiggle') e.target.classList.remove('is-shake', 'is-wiggle');
+  });
 
   // ---------- posts ----------
   const postsRoot = $('#posts');
@@ -294,9 +386,10 @@
                   <span class="act__num">${p.comments}</span>
                 </div>
               </div>
-              <div class="act act--share" style="--n:${SHARE_TO.length}">
+              <div class="act act--share" style="--n:${SHARE_TO.length + 1}">
                 <div class="pop"><div class="pop__box">
-                  ${SHARE_TO.map((u, i) => `<button class="pop__item peer" style="${colVars(i, SHARE_TO.length)}" data-u="${i}" aria-label="Отправить ${u.dat}"><span class="pop__face"><img src="${u.img}" alt=""><span class="peer__ok">${icon('i-check')}</span></span><span class="pop__label">Отправить ${u.dat}</span></button>`).join('')}
+                  ${SHARE_TO.map((u, i) => `<button class="pop__item peer" style="${colVars(i, SHARE_TO.length + 1)}" data-u="${i}" aria-label="Отправить ${u.dat}"><span class="pop__face"><img src="${u.img}" alt=""><span class="peer__ok">${icon('i-check')}</span></span><span class="pop__label">Отправить ${u.dat}</span></button>`).join('')}
+                  <button class="pop__item peer peer--more" style="${colVars(SHARE_TO.length, SHARE_TO.length + 1)}" aria-label="Отправить другим"><span class="pop__face">${icon('i-dots')}</span><span class="pop__label">Отправить другим</span></button>
                 </div></div>
                 <span class="act__icon"><i class="sf sf-rounded sf-20">${SF.share}</i></span>
                 <span class="act__label">Поделиться</span>
@@ -307,7 +400,7 @@
           <div class="cside"><ul class="clist"></ul></div>
         </div>
         <div class="post__text">
-          <p>${p.text}</p>
+          <p>${nb(p.text)}</p>
           <span class="post__date">${p.date}</span>
         </div>
       </article>`);
@@ -358,7 +451,7 @@
       });
 
       act.addEventListener('mouseleave', () => {
-        t = setTimeout(() => act.classList.remove('is-open'), 220);
+        t = setTimeout(() => act.classList.remove('is-open'), 380);   // forgiving: brief slips off the row don't close it
       });
     });
 
@@ -431,17 +524,9 @@
 
     // quick share
     const share = $('.act--share', node);
-    // «Поделиться» makes room above the icon (pushing the like and comments up); the room stays while the pointer
-    // is anywhere in the actions, so nothing shifts under it
-    const railInner = $('.rail__inner', node);
-    let roomT;
-    share.addEventListener('mouseenter', () => { clearTimeout(roomT); share.classList.add('has-room'); });
-    railInner.addEventListener('mouseleave', () => {
-      roomT = setTimeout(() => { if (!share.classList.contains('is-open')) share.classList.remove('has-room'); }, 240);
-    });
-    railInner.addEventListener('mouseenter', () => clearTimeout(roomT));
     const shareNum = $('.act__num', share);
-    share.querySelectorAll('.peer').forEach((b) => b.addEventListener('click', (e) => {
+    $('.peer--more', share).addEventListener('click', (e) => e.stopPropagation());   // no snackbar
+    share.querySelectorAll('.peer:not(.peer--more)').forEach((b) => b.addEventListener('click', (e) => {
       e.stopPropagation();
       if (b.classList.contains('is-sent')) return;
       b.classList.add('is-sent');
@@ -488,7 +573,7 @@
     const lean = `style="--rxr:${((Math.random() < 0.5 ? -1 : 1) * rand(6, 18)).toFixed(1)}deg"`;
     li.innerHTML = react
       ? `<span class="c__ava"><img src="${who.img}" alt=""><img class="c__rx" ${lean} src="${react.src}" alt="${react.label}"></span>`
-      : `<span class="c__ava"><img src="${who.img}" alt="">${rx ? `<img class="c__rx" ${lean} src="${rx.src}" alt="${rx.label}">` : ''}</span><span class="c__text">${esc(text)}</span>`;
+      : `<span class="c__ava"><img src="${who.img}" alt="">${rx ? `<img class="c__rx" ${lean} src="${rx.src}" alt="${rx.label}">` : ''}</span><span class="c__text">${esc(nb(text))}</span>`;
     const list = $('.clist', node);
     // reaction rows never touch the comment counter
     const item = { el: li, at, shown: false, counted: !!mine || !!react };
@@ -626,6 +711,8 @@
       const inner = d.kind.ghost(d.src, d.node);
       if (inner.tagName === 'IMG') inner.draggable = false;
       ghost.append(inner);
+      // light falling on it as it tilts (see move)
+      ghost.append(Object.assign(document.createElement('span'), { className: 'drag-sheen' }));
       ghost.querySelectorAll('img').forEach((im) => { im.draggable = false; });
       if (!d.kind.chip) ghost.style.setProperty('--r', getComputedStyle(d.src).borderRadius);
       // the grab point, as a fraction of the box: it stays under the pointer while the box changes shape
@@ -786,6 +873,11 @@
       const turn = inChats ? 0 : k >= 0 ? Math.sin(Math.PI * k) * 32 : Math.min(1, k / kMin) * 32;
       drag.ghost.style.setProperty('--ry', `${(vx / len) * turn}deg`);
       drag.ghost.style.setProperty('--rx', `${(-vy / len) * turn}deg`);
+      // light falling on it: a soft white glare on the side that turns toward you, stronger the more it is turned
+      // (own names — --tx/--ty already place the ghost)
+      drag.ghost.style.setProperty('--lx', ((vx / len) * turn / 32).toFixed(3));
+      drag.ghost.style.setProperty('--ly', ((-vy / len) * turn / 32).toFixed(3));
+      drag.ghost.style.setProperty('--sheen', (turn / 32).toFixed(3));
       if (row !== drag.row) {
         drag.row?.classList.remove('is-target');
         row?.classList.add('is-target');
@@ -826,7 +918,7 @@
       g.style.removeProperty('--rs');
       // the turn it had when let go: sent, it squares up as it lands; not sent, the original flies home from it
       const turnedX = parseFloat(g.style.getPropertyValue('--rx')) || 0, turnedY = parseFloat(g.style.getPropertyValue('--ry')) || 0;
-      if (to) { g.style.setProperty('--ry', '0deg'); g.style.setProperty('--rx', '0deg'); }
+      if (to) { g.style.setProperty('--ry', '0deg'); g.style.setProperty('--rx', '0deg'); g.style.setProperty('--sheen', '0'); }
       g.style.maskImage = g.style.webkitMaskImage = '';
       g.querySelectorAll('.ghost-blur').forEach((b) => b.remove());
       void g.offsetWidth;
@@ -969,7 +1061,7 @@
     $('.post__ava', svHead).src = st.who.img;
     $('.post__author', svHead).textContent = st.who.name;
     $('.sv__time', svHead).textContent = st.time;
-    $('#stories').children[i].classList.add('is-seen');
+    storyBtn(i).classList.add('is-seen');
     svBar.style.animation = 'none'; void svBar.offsetWidth; svBar.style.animation = '';
   }
 
@@ -1030,7 +1122,7 @@
 
   function openStory(i) {
     svIndex = i;
-    svOrigin = $('#stories').children[i].querySelector('img');
+    svOrigin = storyBtn(i).querySelector('img');
     svOriginRect = svOrigin.getBoundingClientRect();
     $('.sv__ava', sv).src = svOrigin.src;
     svOrigin.classList.add('is-lifted');   // the avatar picture becomes the story; the ring stays
