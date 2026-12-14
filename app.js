@@ -825,58 +825,60 @@
   };
 
   // post reveal (also scroll-driven)
-  let firstReveal = true;
   const io = new IntersectionObserver((entries) => {
-    // the posts on screen at load come in one after another; later ones just as they scroll in
-    let n = 0;
     entries.forEach((e) => {
       if (!e.isIntersecting) return;
-      if (firstReveal) {
-        e.target.style.transitionDelay = `${n++ * 120}ms`;
-        setTimeout(() => { e.target.style.transitionDelay = ''; }, 1200 + n * 120);
-      }
       e.target.classList.add('is-in');
     });
-    firstReveal = false;
   }, { threshold: 0.1 });
 
-  // first load: everything blurs in, rising a little — the navigation first (left column, top bar, right column),
-  // then the stories, then the feed. Waits for the fonts (the SF Symbols are SF Pro glyphs: started earlier, the
-  // icons would land late, after their labels) and for the pictures on screen — capped, so a slow file never stalls it
-  const FEED_AT = 760;
+  // first load: each part blurs in, rising a little, as soon as its own content is in — no set delays. Order:
+  // top bar → left menu → feed (stories, then the posts on screen) → right column (chats, video); a part never
+  // comes before the one ahead of it, at most a frame later. "Content" = the fonts (the SF Symbols are SF Pro
+  // glyphs: without them the icons would land after their labels) and the part's pictures on screen; capped, so
+  // a slow file never stalls the page
+  const fontsIn = document.fonts
+    ? Promise.all(['"SFPro Web"', '"SFPro Rounded Web"', '"SFPro Display Web"']
+        .map((f) => document.fonts.load(`500 16px ${f}`, '\u{10039F}A'))).then(() => document.fonts.ready).catch(() => {})
+    : Promise.resolve();
+  const capped = (p) => Promise.race([p, new Promise((ok) => setTimeout(ok, 2500))]);
+  const picsIn = (els) => Promise.all(els.flatMap((n) => (n.tagName === 'IMG' ? [n] : [...n.querySelectorAll('img')]))
+    .filter((im) => { const r = im.getBoundingClientRect(); return !im.complete && r.width && r.bottom > 0 && r.top < innerHeight; })
+    .map((im) => new Promise((ok) => { im.addEventListener('load', ok, { once: true }); im.addEventListener('error', ok, { once: true }); })));
+  const frame = () => new Promise((ok) => requestAnimationFrame(ok));
+  const blurIn = (els) => els.forEach((n) => {
+    n.classList.add('ld-on');
+    n.animate([
+      { opacity: 0, filter: 'blur(10px)', translate: '0 12px' },
+      { opacity: 1, filter: 'blur(0px)', translate: '0 0' },
+    ], { duration: 700, easing: 'cubic-bezier(.22, 1, .36, 1)' });
+  });
   const loadIn = () => {
     const sel = (q) => [...document.querySelectorAll(q)];
-    const stages = [
-      [0, 32, sel('.logo, .menu li, .nav__foot')],
-      [120, 45, sel('.search, .player, .create')],
-      [220, 40, sel('.me, .side__top .icon-btn, .chats li, .chats__all, .pip')],
-      [440, 35, sel('.story-cell')],
+    const onScreen = (n) => { const r = n.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; };
+    const posts = sel('.post').filter(onScreen);
+    const parts = [
+      { els: sel('.search, .player, .create, .me, .side__top .icon-btn') },
+      { els: sel('.logo, .menu li, .nav__foot') },
+      { els: sel('.story-cell'), extra: posts, show: () => posts.forEach((p) => p.classList.add('is-in')),
+        after: () => sel('.post').forEach((node) => io.observe(node)) },
+      { els: sel('.chats li, .chats__all, .pip') },
     ];
-    stages.forEach(([at, step, els]) => els.forEach((n, i) => {
-      n.animate([
-        { opacity: 0, filter: 'blur(10px)', translate: '0 12px' },
-        { opacity: 1, filter: 'blur(0px)', translate: '0 0' },
-      ], { duration: 700, delay: at + i * step, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'backwards' });
-    }));
-    document.documentElement.classList.remove('ld');
-  };
-  const ready = () => {
-    const fonts = document.fonts
-      ? Promise.all(['"SFPro Web"', '"SFPro Rounded Web"', '"SFPro Display Web"']
-          .map((f) => document.fonts.load(`500 16px ${f}`, '\u{10039F}A'))).then(() => document.fonts.ready)
-      : Promise.resolve();
-    const pics = [...document.images].filter((im) => {
-      const r = im.getBoundingClientRect();
-      return !im.complete && r.bottom > 0 && r.top < innerHeight && r.width;
-    }).map((im) => new Promise((ok) => { im.addEventListener('load', ok, { once: true }); im.addEventListener('error', ok, { once: true }); }));
-    const cap = new Promise((ok) => setTimeout(ok, 2500));
-    return Promise.race([Promise.all([fonts.catch(() => {}), ...pics]), cap]);
+    let prev = Promise.resolve();
+    parts.forEach((part) => {
+      const ready = capped(Promise.all([fontsIn, picsIn([...part.els, ...(part.extra || [])])]));
+      prev = Promise.all([prev, ready]).then(() => {
+        blurIn(part.els);
+        part.show?.();
+        part.after?.();
+      }).then(frame);
+    });
+    prev.then(() => document.documentElement.classList.remove('ld'));
   };
 
   const start = () => {
-    loadIn();
     document.querySelectorAll('.post').forEach((node) => seed(node));
-    setTimeout(() => document.querySelectorAll('.post').forEach((node) => io.observe(node)), FEED_AT);
+    loadIn();
     // nothing appears on load — comments and reactions start once the user scrolls
     addEventListener('scroll', onScroll, { passive: true });
     addEventListener('resize', onScroll);
@@ -1663,5 +1665,5 @@
     keepRoom();
   }
 
-  ready().then(start);
+  start();
 })();

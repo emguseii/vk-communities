@@ -504,9 +504,9 @@ html.is-carrying.head-on .head-over { display: block; }
 .post__text p { margin: 0; white-space: pre-line; }
 .post__date { align-self: flex-start; font-size: 15.184px; line-height: 18.727px; font-weight: 510; color: var(--grey); }
 
-/* first load: held hidden until the fonts are in (the SF Symbols are glyphs of SF Pro — without them the icons
-   would pop in late), then app.js blurs them in: the navigation (left, top, right), then the stories, then the feed */
-html.ld :is(.logo, .menu li, .nav__foot, .search, .player, .create, .me, .side__top .icon-btn, .chats li, .chats__all, .story-cell, .pip) { opacity: 0; }
+/* first load: held hidden until their content is in (fonts — the SF Symbols are glyphs of SF Pro — and pictures),
+   then app.js blurs each part in, in order: top bar → left menu → feed → right column (see loadIn) */
+html.ld :is(.logo, .menu li, .nav__foot, .search, .player, .create, .me, .side__top .icon-btn, .chats li, .chats__all, .story-cell, .pip):not(.ld-on) { opacity: 0; }
 
 /* reveal on scroll */
 .post { opacity: 0; transform: translateY(24px); filter: blur(10px); transition: opacity .7s, transform .9s var(--spring-soft), filter .7s; }
