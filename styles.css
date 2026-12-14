@@ -513,18 +513,24 @@ html.ld :is(.logo, .menu li, .nav__foot, .search, .player, .create, .me, .side__
 .logo::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
   border-radius: calc(var(--corners) * var(--sm)); padding: 1.5px;
-  /* two streaks on one line through the centre, each fading 0 → 100 → 0 */
-  --glint-c: rgba(255,255,255,.95);
+  /* two long streaks on one line through the centre, each easing 0 → 100 → 0 (peaks at 70° and 250°) */
+  --glint: var(--glint-to, 0deg);
   background: conic-gradient(from var(--glint),
-    transparent 0deg, transparent 50deg, var(--glint-c) 90deg, transparent 130deg,
-    transparent 230deg, var(--glint-c) 270deg, transparent 310deg, transparent 360deg);
+    rgba(255,255,255,0) 0deg, rgba(255,255,255,.08) 18deg, rgba(255,255,255,.3) 36deg, rgba(255,255,255,.7) 54deg,
+    rgba(255,255,255,.95) 70deg,
+    rgba(255,255,255,.7) 86deg, rgba(255,255,255,.3) 104deg, rgba(255,255,255,.08) 122deg, rgba(255,255,255,0) 140deg,
+    rgba(255,255,255,0) 180deg, rgba(255,255,255,.08) 198deg, rgba(255,255,255,.3) 216deg, rgba(255,255,255,.7) 234deg,
+    rgba(255,255,255,.95) 250deg,
+    rgba(255,255,255,.7) 266deg, rgba(255,255,255,.3) 284deg, rgba(255,255,255,.08) 302deg, rgba(255,255,255,0) 320deg);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor; mask-composite: exclude;
   opacity: 0; transition: opacity .6s ease;
 }
-.logo.is-loading::after { opacity: 1; animation: glint 1.1s linear infinite; }
+.logo.is-loading::after { opacity: 1; animation: glint 1.1s linear infinite; transition: opacity .3s ease; }
 .logo.is-loaded::after { animation: glint 1.1s linear infinite; }
-@keyframes glint { to { --glint: 360deg; } }
+@keyframes glint { from { --glint: 0deg; } to { --glint: 360deg; } }
+/* hover: the streaks show and turn after the cursor — one points at it, the other at the opposite side */
+.logo.is-hover::after { opacity: 1; transition: opacity .3s ease, --glint .45s cubic-bezier(.22, 1, .36, 1); }
 
 /* reveal on scroll */
 .post { opacity: 0; transform: translateY(24px); filter: blur(10px); transition: opacity .7s, transform .9s var(--spring-soft), filter .7s; }

@@ -853,6 +853,26 @@
       { opacity: 1, filter: 'blur(0px)', translate: '0 0' },
     ], { duration: 700, easing: 'cubic-bezier(.22, 1, .36, 1)' });
   });
+  // logo hover: the glint turns after the cursor. The angle is kept continuous (no jump across 0°/360°), so the
+  // streaks always take the short way round
+  {
+    const logo = $('.logo');
+    let ang = null;
+    const aim = (e) => {
+      const r = logo.getBoundingClientRect();
+      const a = Math.atan2(e.clientX - (r.left + r.width / 2), -(e.clientY - (r.top + r.height / 2))) * 180 / Math.PI - 70;
+      ang = ang === null ? a : ang + ((((a - ang) % 360) + 540) % 360 - 180);
+      logo.style.setProperty('--glint-to', `${ang}deg`);
+    };
+    logo.addEventListener('pointerenter', (e) => {
+      if (logo.classList.contains('is-loading') || logo.classList.contains('is-loaded')) return;
+      ang = null; aim(e);
+      getComputedStyle(logo, '::after').opacity;   // lands on the cursor's side at once; only later moves glide
+      logo.classList.add('is-hover');
+    });
+    logo.addEventListener('pointermove', (e) => { if (logo.classList.contains('is-hover')) aim(e); });
+    logo.addEventListener('pointerleave', () => logo.classList.remove('is-hover'));
+  }
   const loadIn = () => {
     const sel = (q) => [...document.querySelectorAll(q)];
     const onScreen = (n) => { const r = n.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; };
@@ -866,10 +886,11 @@
     ];
     // the logo goes first, as soon as its own picture is in, and its edge glints until the last part is shown
     const logo = $('.logo');
-    let prev = capped(picsIn([logo])).then(() => {
+    const logoIn = capped(picsIn([logo])).then(() => {
       blurIn([logo]);
       logo.classList.add('is-loading');
-    }).then(frame);
+    });
+    let prev = logoIn.then(frame);
     parts.forEach((part) => {
       const ready = capped(Promise.all([fontsIn, picsIn([...part.els, ...(part.extra || [])])]));
       prev = Promise.all([prev, ready]).then(() => {
@@ -878,9 +899,10 @@
         part.after?.();
       }).then(frame);
     });
-    prev.then(() => {
-      document.documentElement.classList.remove('ld');
-      // the whole line fades out while still running — it never jumps back or freezes mid-edge
+    prev.then(() => document.documentElement.classList.remove('ld'));
+    // the glint always makes at least one full lap (counted from the logo's arrival), then the whole line fades
+    // out while still running — it never jumps back or freezes mid-edge. The rest doesn't wait for the lap
+    Promise.all([prev, logoIn.then(() => new Promise((ok) => setTimeout(ok, 1100)))]).then(() => {
       logo.classList.replace('is-loading', 'is-loaded');
       setTimeout(() => logo.classList.remove('is-loaded'), 700);
     });
