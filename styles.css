@@ -513,15 +513,15 @@ html.ld :is(.logo, .menu li, .nav__foot, .search, .player, .create, .me, .side__
 .logo::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
   border-radius: calc(var(--corners) * var(--sm)); padding: 1.5px;
-  /* two long streaks on one line through the centre, each easing 0 → 100 → 0 (peaks at 70° and 250°) */
+  /* two streaks on one line through the centre, each easing 0 → 100 → 0 over 80° (peaks at 70° and 250°) */
   --glint: var(--glint-to, 0deg);
   background: conic-gradient(from var(--glint),
-    rgba(255,255,255,0) 0deg, rgba(255,255,255,.08) 18deg, rgba(255,255,255,.3) 36deg, rgba(255,255,255,.7) 54deg,
+    rgba(255,255,255,0) 30deg, rgba(255,255,255,.08) 40deg, rgba(255,255,255,.3) 50deg, rgba(255,255,255,.7) 60deg,
     rgba(255,255,255,.95) 70deg,
-    rgba(255,255,255,.7) 86deg, rgba(255,255,255,.3) 104deg, rgba(255,255,255,.08) 122deg, rgba(255,255,255,0) 140deg,
-    rgba(255,255,255,0) 180deg, rgba(255,255,255,.08) 198deg, rgba(255,255,255,.3) 216deg, rgba(255,255,255,.7) 234deg,
+    rgba(255,255,255,.7) 80deg, rgba(255,255,255,.3) 90deg, rgba(255,255,255,.08) 100deg, rgba(255,255,255,0) 110deg,
+    rgba(255,255,255,0) 210deg, rgba(255,255,255,.08) 220deg, rgba(255,255,255,.3) 230deg, rgba(255,255,255,.7) 240deg,
     rgba(255,255,255,.95) 250deg,
-    rgba(255,255,255,.7) 266deg, rgba(255,255,255,.3) 284deg, rgba(255,255,255,.08) 302deg, rgba(255,255,255,0) 320deg);
+    rgba(255,255,255,.7) 260deg, rgba(255,255,255,.3) 270deg, rgba(255,255,255,.08) 280deg, rgba(255,255,255,0) 290deg);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor; mask-composite: exclude;
   opacity: 0; transition: opacity .6s ease;
