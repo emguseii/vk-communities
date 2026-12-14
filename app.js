@@ -880,9 +880,9 @@
     });
     prev.then(() => {
       document.documentElement.classList.remove('ld');
-      // the streak fades out on its way — it never jumps back or freezes mid-edge
+      // the whole line fades out while still running — it never jumps back or freezes mid-edge
       logo.classList.replace('is-loading', 'is-loaded');
-      setTimeout(() => logo.classList.remove('is-loaded'), 400);
+      setTimeout(() => logo.classList.remove('is-loaded'), 700);
     });
   };
 
