@@ -255,7 +255,7 @@
   });
   fitNames();
   document.fonts?.ready.then(fitNames);
-  $('#chats').append(...CHATS.map((c, i) => el(`<li data-i="${i}" aria-label="${c.name}" title="${c.name}"><img src="${c.img}" alt=""><span class="chats__label" aria-hidden="true">Отправить ${c.dat}</span></li>`)));
+  $('#chats').append(...CHATS.map((c, i) => el(`<li data-i="${i}" aria-label="${c.name}" title="${c.name}"><img src="${c.img}" alt=""><span class="chats__label" aria-hidden="true"><span class="chats__x"><i>Отправить</i></span> ${c.dat}</span></li>`)));
 
   // ---------- top bar: gone the moment you scroll down, back on the way up ----------
   {
@@ -431,15 +431,32 @@
   }
 
   // ---------- actions ----------
+  // only the digits that actually change roll in (12 → 13 moves just the «3»; 19 → 20 moves both);
+  // up rolls in from below, down from above
   function setNum(numEl, v) {
-    numEl.textContent = v;
-    numEl.classList.remove('bump');
-    void numEl.offsetWidth;
-    numEl.classList.add('bump');
+    const was = numEl.textContent.trim(), now = String(v);
+    const up = Number(now) >= Number(was);
+    const pad = Math.max(was.length, now.length);
+    const a = was.padStart(pad, ' '), b = now.padStart(pad, ' ');
+    numEl.innerHTML = [...b].map((ch, i) => (ch === ' ' ? '' :
+      `<span class="d${ch !== a[i] ? (up ? ' bump' : ' bump bump--down') : ''}">${ch}</span>`)).join('');
+  }
+
+  // a menu label is centred over its item; if that would run past the start of the row (left of the first
+  // picture's edge + 3px) it sticks to that start instead
+  function placeLabel(item) {
+    const lab = $('.pop__label', item);
+    if (!lab) return;
+    const first = [...item.parentElement.children].find((c) => !c.classList.contains('is-taken')) || item;
+    const centred = (item.offsetWidth - lab.offsetWidth) / 2;
+    const start = first.offsetLeft + 3 - item.offsetLeft;
+    lab.style.left = `${Math.max(centred, start)}px`;
+    lab.style.translate = '0 0';
   }
 
   function wireActions(node) {
     const state = node._state;
+    node.querySelectorAll('.pop__item').forEach((it) => it.addEventListener('pointerenter', () => placeLabel(it)));
 
     node.querySelectorAll('.act').forEach((act) => {
       let t;
@@ -474,27 +491,175 @@
       likeIcon.classList.remove('is-landed');
       if (!flown) { void likeIcon.offsetWidth; likeIcon.classList.add('is-landed'); }
     };
-    likeIcon.addEventListener('click', () => applyReaction(state.reaction ? null : 'heart'));
+    // a plain click on the like behaves like the reactions: liking flies the heart down out of the row,
+    // un-liking sends whatever reaction was set back up into its place in the row
+    // the reaction that is set isn't offered again: its item folds away in the row. instant = no animation
+    // (used while the row is closed, so nothing slides under the pointer)
+    let fromIcon = false;   // the heart was taken by clicking the like itself, not picked in the row
+    const syncTaken = (instant = true) => like.querySelectorAll('.reaction').forEach((b) => {
+      const on = b.dataset.r === state.reaction;
+      if (on === b.classList.contains('is-taken')) return;
+      if (instant) b.style.transition = 'none';
+      b.classList.toggle('is-taken', on);
+      if (instant) { void b.offsetWidth; b.style.transition = ''; }
+    });
+    syncTaken();
+    likeIcon.addEventListener('click', () => {
+      if (like.classList.contains('is-picking') || like.classList.contains('is-flying')) return;
+      if (!state.reaction) { fromIcon = true; $('.reaction[data-r="heart"]', like).click(); fromIcon = false; return; }
+      unpick();
+    });
+    // the reaction leaving the slot stays on top: the empty heart under it isn't there at once (its crisp outline
+    // read as lying over the fading reaction) — it blurs in only as the reaction is mostly gone
+    const revealUnder = (delay = 140) => {
+      likeIcon.style.transition = 'none';
+      likeIcon.classList.add('is-waiting');
+      void likeIcon.offsetWidth;
+      likeIcon.style.transition = '';
+      clearTimeout(likeIcon._reveal);
+      likeIcon._reveal = setTimeout(() => {
+        likeIcon.style.transition = 'opacity .25s ease, filter .3s ease';
+        likeIcon.classList.remove('is-waiting');
+        setTimeout(() => { likeIcon.style.transition = ''; }, 320);
+      }, delay);
+    };
+    function unpick() {
+      const rid = state.reaction;
+      const face = $(`.reaction[data-r="${rid}"] .pop__face`, like);
+      const target = $('img', face);
+      const glyph = $('img', likeIcon);
+      if (!glyph || !target) { applyReaction(null); return; }
+      // the row is closed (e.g. right after liking with the heart): nothing to fly to — the reaction just changes
+      // back to the empty heart on the spot, the old one blurring away right where it is, no slide
+      if (!like.classList.contains('is-open')) {
+        const tilt = parseFloat(likeIcon.style.getPropertyValue('--tilt')) || 0;
+        glyph.style.rotate = '0deg';
+        const r = glyph.getBoundingClientRect();
+        glyph.style.rotate = '';
+        const gone = glyph.cloneNode();
+        gone.className = 'fly-old';
+        Object.assign(gone.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, margin: '0', rotate: `${tilt}deg` });
+        document.body.append(gone);
+        gone.animate([{ opacity: 1, filter: 'blur(0px)' }, { opacity: 0, filter: 'blur(6px)' }], { duration: 200, easing: 'ease', fill: 'forwards' })
+          .onfinish = () => gone.remove();
+        applyReaction(null);
+        revealUnder();
+        syncTaken();
+        return;
+      }
+      // anything but the heart doesn't fly back: it melts away to the right with a blur, and its place in the
+      // row unfolds with it coming in like the menu opening does — from blur and fade, in turn after the others
+      if (rid !== 'heart') {
+        const tilt = parseFloat(likeIcon.style.getPropertyValue('--tilt')) || 0;
+        glyph.style.rotate = '0deg';
+        const r = glyph.getBoundingClientRect();
+        glyph.style.rotate = '';
+        const gone = glyph.cloneNode();
+        gone.className = 'fly-old';
+        Object.assign(gone.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, margin: '0', rotate: `${tilt}deg` });
+        document.body.append(gone);
+        gone.animate([
+          { opacity: 1, filter: 'blur(0px)', translate: '0 0' },
+          { opacity: 0, filter: 'blur(8px)', translate: '14px 0' },
+        ], { duration: 280, easing: 'ease-out', fill: 'forwards' }).onfinish = () => gone.remove();
+        const item = face.closest('.reaction');
+        face.style.transition = 'none';
+        face.classList.add('is-enter');
+        void face.offsetWidth;
+        face.style.transition = '';
+        applyReaction(null);
+        revealUnder();
+        item.classList.remove('is-taken');
+        setTimeout(() => face.classList.remove('is-enter'), 140);
+        return;
+      }
+      // start: the reaction as it sits in the slot — untilted box, the tilt is carried separately
+      const tilt = parseFloat(likeIcon.style.getPropertyValue('--tilt')) || 0;
+      glyph.style.rotate = '0deg';
+      const from = glyph.getBoundingClientRect();
+      glyph.style.rotate = '';
+      const item = face.closest('.reaction');
+      item.style.transition = 'none';
+      item.classList.remove('is-taken');
+      const to = target.getBoundingClientRect();
+      item.classList.add('is-taken');
+      void item.offsetWidth;
+      item.style.transition = '';
+      const fly = glyph.cloneNode();
+      fly.className = 'fly';
+      Object.assign(fly.style, { left: `${from.left}px`, top: `${from.top}px`, width: `${from.width}px`, height: `${from.height}px`, transform: `rotate(${tilt}deg)` });
+      document.body.append(fly);
+      face.classList.add('is-away');            // its place in the row stays empty until it is back
+      applyReaction(null);                       // the slot turns into the empty heart under it
+      revealUnder();
+      item.classList.remove('is-taken');         // its place opens up in the row as it flies back
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        const sc = to.width / from.width;
+        fly.style.transform = `translate(${to.left + to.width / 2 - (from.left + from.width / 2)}px, ${to.top + to.height / 2 - (from.top + from.height / 2)}px) rotate(0deg) scale(${sc})`;
+      }));
+      const home = () => {
+        if (!fly.isConnected) return;
+        face.style.transition = 'none';          // hand-over in one frame: the face is just there, no fade-in
+        face.classList.remove('is-away');
+        void face.offsetWidth;
+        face.style.transition = '';
+        if (like.classList.contains('is-open')) { fly.remove(); return; }
+        // the row closed meanwhile: the flight melts away where it stopped
+        fly.animate([{ opacity: 1, filter: 'blur(0px)' }, { opacity: 0, filter: 'blur(8px)' }], { duration: 200, fill: 'forwards' }).onfinish = () => fly.remove();
+      };
+      fly.addEventListener('transitionend', home, { once: true });
+      setTimeout(home, 650);
+    }
     const likeLabel = $('.act__label', like);
     like.addEventListener('mouseenter', () => { likeLabel.textContent = state.reaction ? 'Не нравится' : 'Нравится'; });
     // picking: the others blur out, the chosen one flies down into the like slot
     like.querySelectorAll('.reaction').forEach((b) => b.addEventListener('click', (e) => {
       e.stopPropagation();
-      if (like.classList.contains('is-picking')) return;
+      if (like.classList.contains('is-picking') || like.classList.contains('is-flying')) return;
+      // a click on the like itself keeps the row open and still: only the heart leaves it (its place closes up),
+      // instead of the whole row blurring away and replaying its opening under the pointer — that was the glitch
+      const quiet = fromIcon;
+      clearTimeout(likeIcon._reveal);   // a reveal still pending from a removal must not unhide the slot mid-flight
       const img = $('.pop__face img', b);
       const from = img.getBoundingClientRect();
       const fly = img.cloneNode();
       fly.className = 'fly';
       Object.assign(fly.style, { left: `${from.left}px`, top: `${from.top}px`, width: `${from.width}px`, height: `${from.height}px` });
       document.body.append(fly);
-      b.classList.add('is-chosen');
-      like.classList.add('is-picking');
+      const bFace = $('.pop__face', b);
+      if (quiet) {
+        bFace.classList.add('is-away');
+        like.classList.add('is-flying');
+      } else {
+        b.classList.add('is-chosen');
+        like.classList.add('is-picking');
+      }
+      // the old glyph fades out as a loose copy; the slot itself hides at once — it already holds the new
+      // reaction (set below), and fading the slot showed that reaction for a moment before the flight landed
+      const prevGlyph = likeIcon.firstElementChild;
+      if (prevGlyph) {
+        const old = prevGlyph.cloneNode(true);
+        old.classList.add('fly-old');
+        const ps = getComputedStyle(prevGlyph);
+        // same tilt, colour and box as the glyph in the slot (its box is measured untilted, then tilted again)
+        prevGlyph.style.rotate = '0deg';
+        const pr0 = prevGlyph.getBoundingClientRect();
+        prevGlyph.style.rotate = '';
+        Object.assign(old.style, { left: `${pr0.left}px`, top: `${pr0.top}px`, width: `${pr0.width}px`, height: `${pr0.height}px`, margin: '0', rotate: ps.rotate, color: getComputedStyle(likeIcon).color });
+        document.body.append(old);
+        old.animate([{ opacity: 1, filter: 'blur(0px)' }, { opacity: 0, filter: 'blur(6px)' }], { duration: 200, easing: 'ease', fill: 'forwards' })
+          .onfinish = () => old.remove();
+      }
+      likeIcon.style.transition = 'none';
       likeIcon.classList.add('is-waiting');
+      void likeIcon.offsetWidth;
+      likeIcon.style.transition = '';
       // the tilt is decided up front: the reaction turns to it in flight and lands already settled
       const tilt = randomTilt();
       // the reaction (and the count, in parallel) is set right away under the hidden slot, so the flight can
       // aim at the exact spot and size of the final picture — the hand-over on landing is then seamless
       applyReaction(b.dataset.r, { tilt, flown: true });
+      if (quiet) syncTaken(false);              // its place in the row closes up while it flies
       const finalImg = $('img', likeIcon);
       const prevRot = finalImg.style.rotate;
       finalImg.style.rotate = '0deg';            // measure the untilted box; the flight adds the tilt itself
@@ -515,10 +680,25 @@
       }));
       fly.addEventListener('transitionend', land, { once: true });
       setTimeout(land, 650);   // fallback if the transition event is missed
+      if (quiet) {
+        // liked: the reactions are done with — the row closes and stays closed until the pointer comes back
+        setTimeout(() => like.classList.remove('is-open'), 120);
+        setTimeout(() => {
+          bFace.style.transition = 'none';
+          bFace.classList.remove('is-away');    // folded away by now: is-taken keeps it out of sight
+          void bFace.offsetWidth;
+          bFace.style.transition = '';
+          like.classList.remove('is-flying');
+        }, 650);
+        return;
+      }
       setTimeout(() => like.classList.remove('is-open'), 120);
       setTimeout(() => {
+        syncTaken();                             // row is closed now: fold the set reaction, unfold the old one
         like.classList.remove('is-picking');
         b.classList.remove('is-chosen');
+        // the pointer came back to the like while the pick played out (its hover was ignored then): open now
+        if (likeIcon.matches(':hover')) like.classList.add('is-open');
       }, 900);
     }));
 
@@ -533,7 +713,7 @@
       const u = SHARE_TO[b.dataset.u];
       const lab = $('.pop__label', b);
       lab.classList.add('is-swap');
-      setTimeout(() => { lab.textContent = `Отправлено ${u.dat}`; lab.classList.remove('is-swap'); }, 180);
+      setTimeout(() => { lab.textContent = `Отправлено ${u.dat}`; placeLabel(b); lab.classList.remove('is-swap'); }, 180);
       state.shares++;
       setNum(shareNum, state.shares);
     }));
@@ -543,7 +723,11 @@
   function closeAll(except) {
     document.querySelectorAll('.act.is-open').forEach((a) => { if (a !== except) a.classList.remove('is-open'); });
   }
-  document.addEventListener('click', (e) => { if (!e.target.closest('.act')) closeAll(); });
+  // «outside» is judged by the path the click took, not by e.target: clicking the like swaps its picture
+  // mid-click, the target is then detached, closest('.act') found nothing and the open menu slammed shut
+  document.addEventListener('click', (e) => {
+    if (!e.composedPath().some((n) => n.classList?.contains('act'))) closeAll();
+  });
 
   // ---------- live layer: comment list (right of the image) + levitating reactions (bottom-left) ----------
   const MAX_COMMENTS = 4;     // how many rows (comments + reactions) the column shows at once
@@ -672,6 +856,18 @@
           const wrap = document.createDocumentFragment();
           wrap.append($('.pip__media', src).cloneNode());
           const paused = src.classList.contains('is-paused');
+          if (src.classList.contains('is-own')) {
+            // the gif is played frame by frame on the canvas: the ghost gets its own canvas, kept in step
+            // by the same player loop (still while paused), and a progress bar it moves too
+            const f = $('.pip__freeze', src), c = document.createElement('canvas');
+            c.width = f.width; c.height = f.height;
+            c.getContext('2d').drawImage(f, 0, 0);
+            c.classList.add('pip-live');
+            const bar = $('.pip__bar', src).cloneNode(true);
+            $('i', bar).classList.add('pip-live-bar');
+            wrap.append(c, bar);
+            return wrap;
+          }
           if (paused) {
             const f = $('.pip__freeze', src), c = document.createElement('canvas');
             c.width = f.width; c.height = f.height;
@@ -910,6 +1106,9 @@
       const { inChats, row } = targetAt(e.clientX, e.clientY);
       const to = row || (inChats ? [...chats.querySelectorAll('li')].sort((a, b) =>
         Math.abs(a.getBoundingClientRect().top + 20 - e.clientY) - Math.abs(b.getBoundingClientRect().top + 20 - e.clientY))[0] : null);
+      // the row it lands on keeps its label lit without a gap (is-sending before is-target goes), or the label
+      // dropped to its unlit place for a frame and slid back
+      if (to) { to.classList.remove('is-fading'); to.classList.add('is-sending'); }
       chats.querySelectorAll('li.is-target').forEach((li) => li.classList.remove('is-target'));
       const g = d.ghost;
       // back from translate to left/top at the very same spot (no transition on either), then land as before
@@ -925,31 +1124,83 @@
       g.classList.remove('is-tracking');
       g.classList.add('is-landing');
       if (to) {
-        // into the avatar: the centre glides onto the avatar while it shrinks into a lit, blurred orb
+        // sent: it goes into the avatar exactly the way a closing story does — collapsing into a blurred,
+        // white-lit round orb that dissolves on the avatar (the same morphKeys, run backwards)
+        const cs = getComputedStyle(g);
+        const sc = parseFloat(cs.scale) || 1;
+        const gr = g.getBoundingClientRect();
+        const w0 = d.kind.chip ? gr.width : g.offsetWidth * sc, h0 = d.kind.chip ? gr.height : g.offsetHeight * sc;
+        const cx = gr.left + gr.width / 2, cy = gr.top + gr.height / 2;
+        const orb = document.createElement('div');
+        orb.className = 'send-orb' + (d.kind.chip ? ' send-orb--chip' : '');
+        // the ghost's own content moves over (a canvas would come out blank as a copy)
+        orb.append(...[...g.children].filter((c) => !c.matches('.drag-sheen, .ghost-blur')));
+        const shade = document.createElement('div');
+        shade.className = 'sv__shade';
+        orb.append(shade);
+        document.body.append(orb);
+        g.remove();
         const a = $('img', to).getBoundingClientRect();
-        // the scale stays put and the box itself squares up, so the shrink is straight, with no swelling mid-way
-        const sc = parseFloat(getComputedStyle(g).scale) || 1;
-        d.anchor(.5, .5);
-        const end = a.width * .7;   // a lit orb a little smaller than the avatar it sinks into
-        if (d.kind.chip) g.style.setProperty('--s', end / Math.max(d.gw, d.gh));
-        else {
-          g.style.setProperty('--s', sc);
-          g.style.width = g.style.height = `${end / sc}px`;
-          g.style.borderRadius = `${end / 2 / sc}px`;   // px → px, so the corners round smoothly into a circle
-        }
-        g.classList.add('is-sent');
-        g.style.left = `${a.left + a.width / 2}px`;
-        g.style.top = `${a.top + a.height / 2}px`;
+        // it doesn't just melt at the avatar's size: it keeps shrinking into a small orb in the avatar's middle
+        // (a fifth of it), and its blur scales down with it, so the shrinking stays visible to the end
+        const end = a.width * .2;
+        const sink = { left: a.left + a.width / 2 - end / 2, top: a.top + a.height / 2 - end / 2, width: end, height: end };
+        const keys = morphKeys(sink, { left: cx - w0 / 2, top: cy - h0 / 2, width: w0, height: h0 }, true).map((k) => {
+          const b = parseFloat(/blur\(([\d.]+)px\)/.exec(k.filter)?.[1] || 0);
+          return { ...k, filter: `blur(${Math.min(b, parseFloat(k.width) * .2)}px)` };
+        });
+        const opts = { duration: 460, easing: 'linear', fill: 'both', direction: 'reverse' };
+        orb.animate(keys, opts)
+          .finished.then(() => { orb.remove(); doneCarrying(); });
+        shade.animate([{ opacity: 1 }, { opacity: 1, offset: .4 }, { opacity: 0, offset: .8 }, { opacity: 0 }], opts);
+        // the avatar's label says it went: «Отправлено …» stays up for the whole flight, then fades
+        // only the word changes: «Отправить» blurs out, «Отправлено» blurs in, its box easing to the new width
+        // (the label is pinned to the avatar on its right, so the name stays put)
+        const x = $('.chats__x', to);
+        const swapEnding = (text) => {
+          const old = x.lastElementChild;
+          if (old?.textContent === text) return;
+          x.style.width = `${x.offsetWidth}px`;
+          x.querySelectorAll('i.is-out').forEach((i) => i.remove());
+          if (old) old.classList.add('is-out');
+          const neu = document.createElement('i');
+          neu.textContent = text;
+          neu.className = 'is-in is-new';   // pinned to the right edge (by the name) until the box has grown
+          x.append(neu);
+          const w1 = neu.offsetWidth;
+          void x.offsetWidth;
+          x.style.width = `${w1}px`;
+          requestAnimationFrame(() => requestAnimationFrame(() => neu.classList.remove('is-in')));
+          clearTimeout(x._done);
+          x._done = setTimeout(() => {
+            x.querySelectorAll('i.is-out').forEach((i) => i.remove());
+            neu.classList.remove('is-new');
+            x.style.width = '';
+          }, 450);
+        };
+        to.classList.add('is-sending');
+        swapEnding('Отправлено');
+        clearTimeout(to._sentT);
+        to._sentT = setTimeout(() => {
+          // it fades out where it stands (is-fading), instead of jumping to the unlit spot 6px aside first
+          to.classList.add('is-fading');
+          to.classList.remove('is-sending');
+          // back to «Отправить» unseen, once the label has faded
+          setTimeout(() => {
+            to.classList.remove('is-fading');
+            if (to.classList.contains('is-sending')) return;
+            clearTimeout(x._done);
+            x.style.width = '';
+            x.innerHTML = '<i>Отправить</i>';
+          }, 350);
+        }, 1100);
         setTimeout(() => {
           // the avatar takes it in with a small gulp
           to.classList.remove('is-got'); void to.offsetWidth; to.classList.add('is-got');
           if (d.node && !d.kind.noCount) { d.node._state.shares++; setNum($('.act--share .act__num', d.node), d.node._state.shares); }
         }, 300);
-      }
-      if (to) {
-        // sent: the original grows back out of its centre like a story the moment it is let go
+        // the original grows back out of its centre like a story the moment it is let go
         appear(d.src);
-        setTimeout(() => { g.remove(); doneCarrying(); }, 470);   // the layers settle only once it is gone
       } else {
         // not sent: the original itself flies home from the exact spot it was let go, lit with white on the way
         const gr = g.getBoundingClientRect();
@@ -1240,8 +1491,85 @@
     const media = $('.pip__media', pip);
     const freeze = $('.pip__freeze', pip);
     const toggle = $('.pip__toggle', pip);
+    // the gif is decoded into its frames and played on the canvas by hand, so a pause stops on the very frame
+    // that is showing and play goes on from it (a plain <img> gif can't be paused; drawing it gives frame one)
+    let frames = null, total = 0, at = 0, prev = 0, ownPaused = false, dir = 1;
+    // ping-pong →←→←: at the ends it turns round instead of jumping back to the start. It turns in the middle of
+    // the first and last frames, so those show for their own length once, not twice — no hold at the turn
+    const lo = () => frames[0].dur / 2, hi = () => total - frames[frames.length - 1].dur / 2;
+    const barI = $('.pip__bar i', pip);
+    const frameAt = (t) => { let acc = 0; for (const f of frames) { acc += f.dur; if (t < acc) return f; } return frames[frames.length - 1]; };
+    const tick = (now) => {
+      const dt = Math.min(now - (prev || now), 100);   // a hidden tab doesn't fast-forward
+      prev = now;
+      if (!ownPaused) {
+        at += dt * dir;
+        // reflect off the ends (the overshoot goes on the way back, so the pace never stutters)
+        for (let k = 0; k < 4 && (at > hi() || at < lo()); k++) {
+          if (at > hi()) { at = 2 * hi() - at; dir = -1; } else { at = 2 * lo() - at; dir = 1; }
+        }
+      }
+      const bmp = frameAt(at).bmp, p = at / total;
+      freeze.getContext('2d').drawImage(bmp, 0, 0);
+      barI.style.transform = `scaleX(${p})`;
+      document.querySelectorAll('canvas.pip-live').forEach((c) => c.getContext('2d').drawImage(bmp, 0, 0));
+      document.querySelectorAll('.pip-live-bar').forEach((b) => { b.style.transform = `scaleX(${p})`; });
+      requestAnimationFrame(tick);
+    };
+    (async () => {
+      if (!('ImageDecoder' in window)) return;   // old browsers keep the plain gif and the frame-one freeze
+      try {
+        const data = await (await fetch(media.currentSrc || media.src)).arrayBuffer();
+        const dec = new ImageDecoder({ data, type: 'image/gif' });
+        await dec.tracks.ready;
+        const n = dec.tracks.selectedTrack.frameCount, list = [];
+        for (let i = 0; i < n; i++) {
+          const { image } = await dec.decode({ frameIndex: i });
+          const ms = (image.duration || 0) / 1000;
+          list.push({ bmp: await createImageBitmap(image), dur: ms > 10 ? ms : 100 });   // 0/1-tick delays play at 100ms, as browsers do
+          image.close();
+        }
+        dec.close();
+        frames = list; total = list.reduce((a, f) => a + f.dur, 0);
+        freeze.width = list[0].bmp.width; freeze.height = list[0].bmp.height;
+        ownPaused = pip.classList.contains('is-paused');
+        barI.style.animation = 'none';
+        pip.classList.add('is-own');
+        requestAnimationFrame(tick);
+      } catch (err) { /* keep the plain gif */ }
+    })();
+    // scrubbing: the strip along the bottom drags the gif to any moment, forwards or backwards, frame by frame;
+    // it holds the picture while held and plays on (or stays paused) from there when let go
+    const scrub = $('.pip__scrub', pip);
+    let scrubbing = false, heldPaused = false;
+    const seek = (x) => {
+      const r = pip.getBoundingClientRect();
+      at = Math.min(hi(), Math.max(lo(), (x - r.left) / r.width * total));
+    };
+    scrub.addEventListener('pointerdown', (e) => {
+      if (!frames || e.button !== 0) return;
+      e.stopPropagation();   // not a drag of the whole video
+      e.preventDefault();
+      scrubbing = true;
+      heldPaused = ownPaused;
+      ownPaused = true;
+      seek(e.clientX);
+      pip.classList.add('is-scrubbing');
+      try { scrub.setPointerCapture(e.pointerId); } catch (err) { /* no live pointer to hold: moves still arrive over the strip */ }
+    });
+    scrub.addEventListener('pointermove', (e) => { if (scrubbing) seek(e.clientX); });
+    const endScrub = () => {
+      if (!scrubbing) return;
+      scrubbing = false;
+      ownPaused = heldPaused;
+      pip.classList.remove('is-scrubbing');
+    };
+    scrub.addEventListener('pointerup', endScrub);
+    scrub.addEventListener('pointercancel', endScrub);
+    scrub.addEventListener('click', (e) => e.stopPropagation());   // not a play/pause click
     const setPaused = (paused) => {
-      if (paused) {
+      if (frames) ownPaused = paused;
+      else if (paused) {
         // freeze the current frame of the gif on a canvas
         freeze.width = media.naturalWidth; freeze.height = media.naturalHeight;
         freeze.getContext('2d').drawImage(media, 0, 0);

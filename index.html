@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>VK — лента</title>
-  <link rel="stylesheet" href="styles.css?v=20261214t">
+  <link rel="stylesheet" href="styles.css?v=20261216c">
 </head>
 <body id="top">
   <!-- icon sprite (stand-ins for the SF Symbols used in the Figma design) -->
@@ -95,14 +95,15 @@
 
   <!-- picture-in-picture: straight in <body>, so it sits on the top layer above all the content (an open story still covers it) -->
   <div class="pip" id="pip">
-    <img class="pip__media" src="assets/pip.gif" alt="">
+    <img class="pip__media" src="assets/deer.gif" alt="">
     <canvas class="pip__freeze"></canvas>
     <span class="pip__shade"></span>
     <button class="pip__close" aria-label="Закрыть"><i class="sf">&#x100184;</i></button>
     <button class="pip__toggle" aria-label="Пауза" data-swap-ms="220"><i class="sf">&#x100286;</i></button>
     <div class="pip__bar"><i></i></div>
+    <div class="pip__scrub" aria-label="Перемотка"></div>
   </div>
   <div class="toast" id="toast"></div>
-  <script src="app.js?v=20261214t"></script>
+  <script src="app.js?v=20261216c"></script>
 </body>
 </html>

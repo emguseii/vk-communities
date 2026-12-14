@@ -178,7 +178,7 @@ html.is-carrying.head-on .head-over { display: block; }
 .story-cell { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 64px; }
 .story__name {
   max-width: 64px; overflow: hidden; white-space: nowrap;
-  font-size: 12px; line-height: 14px; color: rgba(0, 0, 0, .6); text-align: center;
+  font-size: 13.5px; line-height: 15px; color: var(--black); text-align: center;   /* type as the menu footer links */
 }
 /* a name too long for the cell runs to the right edge and fades out there instead of «…» */
 .story__name.is-long {
@@ -278,6 +278,9 @@ html.is-carrying.head-on .head-over { display: block; }
   align-self: flex-start; flex: none; margin-left: -5px; width: 312px;
   /* a tall, eased fade (140px) above the actions: the comment just above them is already gone */
   height: calc(var(--rail-h) + 140px); margin-bottom: calc(-1 * var(--rail-h));
+  /* it may rise 140px past the rail's top: when the actions are held at the top of the rail (the post only just
+     coming in from below) the white part still sits right behind them, so comments at the top don't show through */
+  margin-top: -140px;
   background: linear-gradient(to bottom, rgba(255,255,255,0.000) 0px, rgba(255,255,255,0.038) 18px, rgba(255,255,255,0.146) 35px, rgba(255,255,255,0.309) 52px, rgba(255,255,255,0.500) 70px, rgba(255,255,255,0.691) 88px, rgba(255,255,255,0.854) 105px, rgba(255,255,255,0.962) 122px, rgba(255,255,255,1.000) 140px);
 }
 .rail__group { display: flex; flex-direction: column; gap: 12px; }
@@ -291,9 +294,15 @@ html.is-carrying.head-on .head-over { display: block; }
 .act__icon img { display: block; width: 32px; height: 32px; margin: -6px -3px -2px; }   /* sits 2px higher */
 .act:active .act__icon { transform: scale(.88); }
 .act__num { font-size: 15.5px; line-height: 19px; text-align: center; font-variant-numeric: tabular-nums; display: inline-block; }
-.act__num.bump { animation: bump .55s var(--spring); }
+.act__num .d { display: inline-block; }
+.act__num .bump { animation: bump .55s var(--spring); }
+.act__num .bump--down { animation-name: bumpDown; }
 @keyframes bump {
   0% { transform: translateY(6px); opacity: 0; filter: blur(4px); }
+  100% { transform: none; opacity: 1; filter: none; }
+}
+@keyframes bumpDown {
+  0% { transform: translateY(-6px); opacity: 0; filter: blur(4px); }
   100% { transform: none; opacity: 1; filter: none; }
 }
 
@@ -330,17 +339,18 @@ html.is-carrying.head-on .head-over { display: block; }
 /* picking: everything except the chosen one blurs away */
 .act.is-picking .pop__face { opacity: 0; filter: blur(12px); translate: 0 0; scale: .5; transition-delay: 0s; }
 .act.is-picking .pop__item.is-chosen .pop__face { opacity: 0; transition: none; }
+/* a reaction flying back up from the like slot: its place in the row waits empty for it */
+.act .pop__face.is-away { opacity: 0; transition: none; }
+/* a reaction coming back into the row: starts from the closed look, then eases in with the opening transition */
+.act.is-open .pop__face.is-enter { opacity: 0; filter: blur(10px); translate: -12px 0; scale: .6; }
 .pop__label {
-  /* above the hovered item, centred on it */
+  /* above the hovered item, centred on it — but never further left than the row's start (placeLabel in app.js) */
   position: absolute; left: 50%; bottom: calc(100% + 2px); translate: -50% 0;
   height: 20px; white-space: nowrap; pointer-events: none;
   font-size: 15.5px; line-height: 20px; font-weight: 550; color: var(--black);
   opacity: 0; filter: blur(8px); transform: translateY(4px);
   transition: none;   /* leaving: gone at once, so it never overlaps the next label */
 }
-/* the first item's label starts at the item's edge, so it never runs back over the picture */
-.pop__item:first-child .pop__label { left: 3px; translate: 0 0; }
-.peer:first-child .pop__label { left: 3px; }
 .pop__item:hover .pop__label { opacity: 1; filter: none; transform: none; transition: opacity .25s ease, filter .3s ease, transform .35s var(--spring); }
 .pop__label.is-swap { opacity: 0 !important; filter: blur(8px) !important; }
 /* hover labels of the actions themselves: same type and blur-in as the menu labels, beside the icon */
@@ -363,6 +373,10 @@ html.is-carrying.head-on .head-over { display: block; }
 .reaction .pop__face, .reaction img { width: 32px; height: 32px; }
 .reaction { padding: 1px 0; }
 .pop__item.reaction { width: 38px; }   /* reactions packed close: 6px between them */
+/* the reaction already set isn't in the row: it folds to nothing, the others close up; unfolds when it comes back */
+.pop__item.reaction { transition: width .4s var(--spring); }
+.pop__item.reaction.is-taken { width: 0; pointer-events: none; }
+.pop__item.reaction.is-taken .pop__face { visibility: hidden; }
 .reaction img { display: block; pointer-events: none; }
 
 .peer .pop__face, .peer img { width: 28px; height: 28px; }
@@ -397,6 +411,7 @@ html.is-carrying.head-on .head-over { display: block; }
   will-change: transform;
 }
 .act__icon.is-waiting { opacity: 0; filter: blur(6px); transition: opacity .2s, filter .2s; }
+.fly-old { position: fixed; z-index: 400; pointer-events: none; color: var(--black); rotate: var(--tilt, 0deg); }
 .act__icon.is-landed { animation: land .45s var(--spring); }
 .act__icon img { rotate: var(--tilt, 0deg); transform-origin: 50% 50%; }
 .act__icon.is-landed img { animation: tilt .5s var(--spring-soft); }
@@ -577,8 +592,25 @@ html.is-carrying.head-on .head-over { display: block; }
   transition: opacity .35s, filter .4s, transform .5s var(--spring);
 }
 .pip__media { width: 100%; height: auto; }
+/* a light dim over the picture on hover, so the controls read; under the controls, over the picture (and its freeze) */
+.pip::before {
+  content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: rgba(0, 0, 0, .16); opacity: 0; transition: opacity .3s ease;
+}
+.pip:hover::before { opacity: 1; }
+.pip.is-closing::before { opacity: 0; }
+.pip__shade, .pip__toggle, .pip__close, .pip__bar { z-index: 2; }
 .pip__freeze { position: absolute; inset: 0; width: 100%; height: 100%; display: none; }
 .pip.is-paused .pip__freeze { display: block; }
+/* played by hand on the canvas (see app.js): the canvas is the picture, the <img> only keeps the box its size */
+.pip.is-own .pip__freeze { display: block; }
+.pip.is-own .pip__media { visibility: hidden; }
+/* the scrub strip: a taller invisible hit zone over the progress bar; the bar thickens while it is pointed at */
+.pip__scrub { position: absolute; left: 0; right: 0; bottom: 0; height: 18px; z-index: 3; cursor: pointer; display: none; }
+.pip.is-own .pip__scrub { display: block; }
+.pip__bar { transition: height .2s var(--spring); }
+.pip:has(.pip__scrub:hover) .pip__bar, .pip.is-scrubbing .pip__bar { height: 6px; }
+.pip.is-scrubbing, .pip.is-scrubbing * { cursor: pointer !important; }
 .pip.is-closed { visibility: hidden; pointer-events: none; }
 .pip.is-closing { pointer-events: none; }
 .pip.is-closing .pip__toggle, .pip.is-closing .pip__close, .pip.is-closing .pip__bar { opacity: 0 !important; transition: opacity .12s; }
@@ -601,7 +633,7 @@ html.is-carrying.head-on .head-over { display: block; }
 .pip__toggle:active { transform: scale(.9); }
 /* playback line along the bottom edge: white, difference-blended so it reads on any frame */
 .pip__bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; mix-blend-mode: difference; pointer-events: none; }
-.pip__bar i { display: block; height: 100%; background: #fff; transform-origin: left; animation: progress var(--len, 2.14s) linear infinite;   /* = gif loop length (32 frames) */ }
+.pip__bar i { display: block; height: 100%; background: #fff; transform-origin: left; animation: progress var(--len, 3.37s) linear infinite;   /* = gif loop length (deer.gif: 81 frames, 3.37s) */ }
 .pip.is-paused .pip__bar i { animation-play-state: paused; }
 @keyframes progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
@@ -632,6 +664,11 @@ html.is-dragging, html.is-dragging * { cursor: grabbing !important; user-select:
 .player__track.is-drag-source::before { opacity: 0 !important; }
 .post__who.is-drag-source::after, .post__who.is-drag-returning::after { inset: -4px -6px; border-radius: calc(10px * var(--sm)); }
 .post__who.is-drag-source::before { opacity: 0 !important; }
+/* a story leaves whole, ring included: its slot keeps no ring, only the dashed placeholder over the ring's edge;
+   coming back (is-settling) the ring is simply there again with the picture — no fade-in of its own */
+.story.is-drag-source { border-color: transparent; transition: none; }
+.story.is-drag-source::after { inset: -3px; border-radius: var(--story-r); }
+.story.is-settling { transition: none; }
 @keyframes placeholderIn { from { opacity: 0; filter: blur(6px); } to { opacity: 1; filter: none; } }
 /* while something is carried nothing but the chats reacts to the pointer */
 html.is-dragging .app { pointer-events: none; }
@@ -729,6 +766,20 @@ html.is-dragging .chats li:not(.is-target) img, .chats.is-quiet li img { transfo
   transition: none;   /* leaving: gone at once, so two labels never overlap while moving between avatars */
 }
 .chats li.is-target .chats__label { opacity: 1; filter: none; transform: none; transition: opacity .25s ease, filter .3s ease, transform .35s var(--spring); }
+/* sent: «Отправлено …» stays up while the orb sinks in, then fades out softly */
+.chats li.is-sending .chats__label { opacity: 1; filter: none; transform: none; transition: opacity .25s ease, filter .3s ease, transform .35s var(--spring); }
+.chats li.is-fading:not(.is-target):not(.is-sending) .chats__label { opacity: 0; filter: blur(6px); transform: none; transition: opacity .3s ease, filter .3s ease; }
+/* the changing word «Отправить» → «Отправлено»: its box eases to the new width, the old word blurs out where
+   it stood, the new one blurs in; the name after it stays put */
+.chats__x { display: inline-block; position: relative; vertical-align: top; height: 20px; transition: width .35s var(--spring); }
+.chats__x i { display: inline-block; font-style: normal; white-space: nowrap; transition: opacity .2s ease, filter .25s ease; }
+.chats__x i.is-out, .chats__x i.is-new { position: absolute; right: 0; top: 0; }
+.chats__x i.is-out { opacity: 0; filter: blur(6px); }
+.chats__x i.is-in { opacity: 0; filter: blur(6px); transition: none; }
+/* what a sent object turns into on its way into the avatar: the closing-story orb */
+.send-orb { position: fixed; z-index: 400; pointer-events: none; overflow: hidden; background: #fff; }
+.send-orb > canvas, .send-orb > img, .send-orb > .media__frame, .send-orb > .story { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; margin: 0; }
+.send-orb > .story { transform: none; scale: 1; }
 .chats li.is-got img { animation: gulp .5s var(--spring); }
 @keyframes gulp { 0% { transform: scale(1.14); } 40% { transform: scale(.9); } 100% { transform: none; } }
 /* the video keeps its own place when it is the thing being carried */
@@ -797,7 +848,7 @@ html.is-dragging .chats li:not(.is-target) img, .chats.is-quiet li img { transfo
 .story img.is-lifted { opacity: 0; }
 .story img.is-returning { animation: avaBack .3s ease-out; }
 @keyframes avaBack { from { opacity: 0; filter: blur(6px); transform: scale(.85); } to { opacity: 1; filter: none; transform: none; } }
-.story:hover { transform: translateY(-2px) scale(1.04); }
+.story:hover { transform: scale(1.04); }   /* grows in place, from its centre — no lift */
 .post__who::before, .post__more::before {
   content: ""; position: absolute; z-index: -1; inset: -4px -6px; border-radius: calc(10px * var(--sm));
   background: var(--field); opacity: 0; transform: scale(.96); transition: opacity .2s, transform .3s var(--spring);
