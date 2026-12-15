@@ -436,16 +436,16 @@
 
   $('#chats').append(...CHATS.map((c, i) => el(`<li data-i="${i}" aria-label="${c.name}" title="${c.name}"><img src="${c.img}" alt=""><span class="chats__label" aria-hidden="true"><span class="chats__x"><i>Отправить</i></span> ${c.dat}</span></li>`)));
 
-  // ---------- top bar: gone the moment you scroll down, back on the way up ----------
+  // The global controls stay fixed. Scroll direction only changes the page header.
   {
     const bar = $('.topbar');
     const bg = $('.topbar-bg');
     const tabs = $('.feed-tabs');
     const compact = $('.community-compact', communities);
     const navAnchor = $('.community-nav-anchor', communities);
-    let lastY = scrollY, upRun = 0;
+    let lastY = scrollY, upRun = 0, pageHeaderHidden = false;
     const hide = (on) => {
-      bar.classList.toggle('is-hidden', on);
+      pageHeaderHidden = on;
       bg.classList.toggle('is-hidden', on);
       tabs.classList.toggle('is-hidden', on);
     };
@@ -468,8 +468,7 @@
       else if (dy > 0) { hide(true); upRun = 0; }
       else if (dy < 0 && (upRun -= dy) > 6) hide(false);
 
-      const barHidden = bar.classList.contains('is-hidden');
-      const showCompact = inCommunity && y >= 105 && !barHidden;
+      const showCompact = inCommunity && y >= 105 && !pageHeaderHidden;
       if (inCommunity) {
         communities.style.setProperty('--profile-progress', Math.min(1, y / 165));
         communities.style.setProperty('--channel-progress', Math.max(0, Math.min(1, (250 - navTop) / 185)));
@@ -477,9 +476,9 @@
       compact.classList.toggle('is-visible', showCompact);
       compact.inert = !showCompact;
       communityNav.classList.toggle('is-pinned', navPinned);
-      communityNav.classList.toggle('is-raised', navPinned && barHidden && !readingSearch && !keyboardFocus);
-      // The drag preview uses the same boundary as the visible top bar.
-      document.documentElement.classList.toggle('head-on', y >= 8 && !barHidden);
+      communityNav.classList.toggle('has-own-backdrop', navPinned && pageHeaderHidden);
+      // The drag preview follows the full-width header backdrop.
+      document.documentElement.classList.toggle('head-on', y >= 8 && !pageHeaderHidden);
     };
     let scheduled = false;
     const scheduleHeader = () => {
