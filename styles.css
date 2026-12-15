@@ -262,13 +262,20 @@ svg { width: 20px; height: 20px; flex: none; }
   width: 100%; padding: 8px 12px; border: 1px solid #ddd; border-radius: 8px;
   font: inherit; color: inherit; background: white;
 }
+.community-gallery-wrap { position: relative; }
+.community-gallery-wrap:has(.community-gallery:not([hidden])) { margin-top: 12px; }
 .community-gallery {
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; margin-top: 12px;
+  position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px;
   overflow: hidden; border-radius: calc(var(--corners) * var(--sm));
 }
 .community-gallery__tile { position: relative; aspect-ratio: 205.67 / 271.34; overflow: hidden; background: var(--field); cursor: grab; }
 .community-gallery img { width: 100%; height: 100%; object-fit: cover; transition: scale .35s var(--spring); }
 .community-gallery__tile:hover img { scale: 1.04; }
+.community-gallery__interactions {
+  position: absolute; left: calc(100% + 8px); width: 300px; pointer-events: none;
+}
+.community-gallery__interactions .c.is-on { pointer-events: none; }
+html.is-dragging .community-gallery__interactions { visibility: hidden; }
 .community-posts { display: flex; flex-direction: column; gap: 32px; margin-top: 12px; }
 .community-posts :is(.post, .post__head, .media, .post__text) { width: 100%; }
 .community-posts .post { scroll-margin-top: 92px; }

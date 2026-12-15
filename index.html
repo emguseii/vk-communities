@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>VK — лента</title>
-  <link rel="stylesheet" href="styles.css?v=20261218m">
+  <link rel="stylesheet" href="styles.css?v=20261218q">
   <!-- held hidden until the fonts (SF Symbols live in SF Pro) are in, then everything blurs in step by step -->
   <script>document.documentElement.classList.add('ld')</script>
 </head>
@@ -156,7 +156,10 @@
             <input type="search" aria-label="Фильм или подборка" placeholder="Фильм или подборка">
           </label>
         </nav>
-        <div class="community-gallery" aria-label="Кадры из публикаций"></div>
+        <div class="community-gallery-wrap">
+          <div class="community-gallery" aria-label="Кадры из публикаций"></div>
+          <aside class="community-gallery__interactions" aria-label="Комментарии и реакции к посту" hidden><ul class="clist"></ul></aside>
+        </div>
         <div class="community-posts" aria-label="Публикации" hidden></div>
         <p class="community-post-count"></p>
         <p class="community-no-results" role="status" hidden>По этому запросу ничего не нашлось.</p>
@@ -189,6 +192,6 @@
     <div class="pip__scrub" aria-label="Перемотка"></div>
   </div>
   <div class="toast" id="toast"></div>
-  <script src="app.js?v=20261218m"></script>
+  <script src="app.js?v=20261218q"></script>
 </body>
 </html>

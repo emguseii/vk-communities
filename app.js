@@ -270,6 +270,7 @@
   const communityNav = $('.community-nav', communities);
   const communityChannel = $('.community-channel', communities);
   const communityGallery = $('.community-gallery', communities);
+  const galleryInteractions = $('.community-gallery__interactions', communities);
   const communityPosts = $('.community-posts', communities);
   const communitySearch = $('.community-search', communities);
   const communitySearchButton = $('.community-search-button', communities);
@@ -324,11 +325,56 @@
   });
   const postCards = [];
   communityGallery.append(...galleryCards);
+  let previewTile = null;
+  let previewTimer;
+  const closeGalleryPreview = () => {
+    clearTimeout(previewTimer);
+    galleryInteractions.hidden = true;
+    previewTile = null;
+  };
+  const showGalleryPreview = (tile) => {
+    if (previewTile !== tile || document.documentElement.classList.contains('is-dragging')) return;
+    const frame = frames[galleryCards.indexOf(tile)];
+    const post = frame && postCards[frame.postIndex];
+    if (!post?._comments?.length) { closeGalleryPreview(); return; }
+    galleryInteractions.style.top = `${tile.offsetTop}px`;
+    const comments = post._comments.filter(({ el }) => el.querySelector('.c__text')).slice(0, MAX_COMMENTS - 1);
+    const reactions = post._comments.filter(({ el }) => el.classList.contains('c--rx')).slice(0, MAX_COMMENTS - comments.length);
+    const rows = [...comments, ...reactions].map(({ el }) => {
+      const row = el.cloneNode(true);
+      row.classList.remove('is-on');
+      return row;
+    });
+    $('.clist', galleryInteractions).replaceChildren(...rows);
+    galleryInteractions.hidden = false;
+    const revealRow = (index) => {
+      if (previewTile !== tile || galleryInteractions.hidden) return;
+      rows[index].classList.add('is-on');
+      if (index + 1 < rows.length) {
+        previewTimer = setTimeout(() => revealRow(index + 1), STEP_MS);
+      }
+    };
+    if (rows.length) requestAnimationFrame(() => requestAnimationFrame(() => revealRow(0)));
+  };
+  for (const [enter, leave] of [['pointerover', 'pointerout'], ['focusin', 'focusout']]) {
+    communityGallery.addEventListener(enter, (event) => {
+      const tile = event.target.closest('.community-gallery__tile');
+      if (!tile || tile === previewTile || document.documentElement.classList.contains('is-dragging')) return;
+      closeGalleryPreview();
+      previewTile = tile;
+      if (enter === 'pointerover') previewTimer = setTimeout(() => showGalleryPreview(tile), 2000);
+      else showGalleryPreview(tile);
+    });
+    communityGallery.addEventListener(leave, (event) => {
+      if (!previewTile?.contains(event.relatedTarget) && !event.relatedTarget?.closest('.community-gallery__tile')) closeGalleryPreview();
+    });
+  }
   const postForms = { one: 'пост', few: 'поста', many: 'постов', other: 'поста' };
   const totalPosts = communityEntries.length;
   communityCount.textContent = `${totalPosts} ${postForms[new Intl.PluralRules('ru').select(totalPosts)]}`;
 
   const filterCommunity = () => {
+    closeGalleryPreview();
     const query = communitySearchInput.value.trim().toLocaleLowerCase('ru');
     let matches = 0;
     const cards = communityPosts.hidden ? galleryCards : postCards;
