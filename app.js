@@ -38,6 +38,7 @@
   const ARZ = { name: 'Arzamas', ava: A('arzamas-ava.jpg'), key: 'arzamas' };
   const EG = { name: 'ethereal grooves', ava: A('eg/ava.jpg'), key: 'eg' };
   const GK = { name: 'Горький. О книгах и чтении', ava: A('gorky/ava.jpg'), key: 'gorky' };
+  const KUSOCHEK = { name: 'Кусочек Фильма', ava: A('kusochek/avatar.jpg'), key: 'kusochek' };
 
   const POSTS = [
     {
@@ -179,6 +180,10 @@
     },
   ];
   POSTS.push(...GK_POSTS);
+  POSTS.push({
+    author: KUSOCHEK, ratio: [4, 3], slides: ['kusochek/457477842.jpg'],
+    text: 'Чёрный лебедь (2010)', date: 'недавно', likes: 0, comments: 0, shares: 0,
+  });
 
   // interleave: every other post comes from ethereal grooves
   {
@@ -192,6 +197,8 @@
     const j = Math.floor(Math.random() * (i + 1));
     [POSTS[i], POSTS[j]] = [POSTS[j], POSTS[i]];
   }
+  const kusochekIndex = POSTS.findIndex((post) => post.author.key === 'kusochek');
+  if (kusochekIndex !== -1 && kusochekIndex !== 1) POSTS.splice(1, 0, POSTS.splice(kusochekIndex, 1)[0]);
 
   const CHATS = [
     { name: 'Павел Дуров', dat: 'Павлу', status: 'В сети', online: true, img: P(10) },
@@ -258,24 +265,174 @@
 
   // The fragment keeps section links usable on a static GitHub Pages site.
   const feedLink = $('#feed-link');
-  const communitiesLink = $('#communities-link');
+  const feedTabs = $('.feed-tabs');
   const communities = $('#communities-view');
-  const renderSection = () => {
-    const showCommunities = location.hash === '#communities';
+  const communityNav = $('.community-nav', communities);
+  const communityChannel = $('.community-channel', communities);
+  const communityGallery = $('.community-gallery', communities);
+  const communityPosts = $('.community-posts', communities);
+  const communitySearch = $('.community-search', communities);
+  const communitySearchButton = $('.community-search-button', communities);
+  const communitySearchInput = $('input', communitySearch);
+  const communityCount = $('.community-post-count', communities);
+  const communityEmpty = $('.community-no-results', communities);
+  const pinnedFilms = [
+    'Помни меня (2010)', 'Невидимый гость (2016)', 'Пленницы (2013)',
+    'Иллюзия полета (2005)', 'Мальчик в полосатой пижаме (2008)', 'Пассажиры (2008)',
+    'Дом грёз (2011)', 'Забирая жизни (2004)', 'Мгла (2007)',
+  ];
+  const communityEntries = [
+    { title: 'Чёрный лебедь (2010)', photos: [457477842, 457477843, 457477844], likes: 22, comments: 3, shares: 5 },
+    { title: 'Денежный поезд (1995)', photos: [457477910, 457477911, 457477912], likes: 42, comments: 6, shares: 47 },
+    {
+      title: '9 фильмов, развязку которых непросто предугадать',
+      photos: pinnedFilms.map((title, index) => 457468407 + index), captions: pinnedFilms,
+      likes: 3126, comments: 100, shares: 6816,
+    },
+    { title: "Лаки (2026)", photos: [457477848], likes: 104, comments: 10, shares: 148 },
+    { title: "Девять фильмов для вечера", photos: [457477832], likes: 513, comments: 8, shares: 805 },
+    { title: "За кадром костюмных драм", photos: [457477889], likes: 1127, comments: 6, shares: 154 },
+    { title: "Аллея кошмаров (2021)", photos: [457477796], likes: 45, comments: 0, shares: 79 },
+    { title: "Тайное окно (2004)", photos: [457477868], likes: 52, comments: 1, shares: 37 },
+    { title: "Страх (1996)", photos: [457477856], likes: 193, comments: 11, shares: 241 },
+    { title: "Элла Пернелл на съёмках «Дорогуши»", photos: [457477534], likes: 255, comments: 2, shares: 99 },
+    { title: "«V» значит Вендетта (2006)", photos: [457477518], likes: 99, comments: 2, shares: 59 },
+    { title: "40 дней и 40 ночей (2002)", photos: [457477523], likes: 405, comments: 14, shares: 519 },
+    { title: "Дуэт Райана Гослинга и Эммы Стоун", photos: [457477422], likes: 118, comments: 1, shares: 84 },
+    { title: "Клуб «Завтрак» (1985)", photos: [457477492], likes: 409, comments: 30, shares: 332 },
+    { title: "Маленькая мисс Счастье (2006)", photos: [457477500], likes: 1042, comments: 21, shares: 1306 },
+    { title: "Клыки ночи (2021)", photos: [457477514], likes: 310, comments: 1, shares: 532 },
+    { title: "Переполненная комната (2023)", photos: [457477512], likes: 1358, comments: 44, shares: 2148 },
+    { title: "На помощь! (2026)", photos: [457477508], likes: 135, comments: 8, shares: 255 },
+  ].slice(0, 30);
+  const communityPhoto = (id) => A(`kusochek/${id}.jpg`);
+  // Interleave the posts so their first images share the opening row of the gallery.
+  const maxGallerySlides = Math.max(...communityEntries.map(({ photos }) => photos.length));
+  const frames = Array.from({ length: maxGallerySlides }, (_, index) =>
+    communityEntries.flatMap((entry, postIndex) => entry.photos[index] ? [{
+      photo: entry.photos[index],
+      postIndex, slideIndex: index,
+      title: entry.captions?.[index] ?? entry.title,
+      slide: !entry.captions && entry.photos.length > 1 ? index + 1 : null,
+    }] : []),
+  ).flat();
+  const galleryCards = frames.map(({ photo, title, slide }, index) => {
+    const label = slide ? `${title}, кадр ${slide}` : title;
+    return el(`<a class="community-gallery__tile" href="#communities/posts/${photo}" aria-label="Открыть пост: ${esc(label)}">
+      <img src="${communityPhoto(photo)}" alt="${label}" ${index > 5 ? 'loading="lazy"' : ''}>
+    </a>`);
+  });
+  const postCards = [];
+  communityGallery.append(...galleryCards);
+  const postForms = { one: 'пост', few: 'поста', many: 'постов', other: 'поста' };
+  const totalPosts = communityEntries.length;
+  communityCount.textContent = `${totalPosts} ${postForms[new Intl.PluralRules('ru').select(totalPosts)]}`;
+
+  const filterCommunity = () => {
+    const query = communitySearchInput.value.trim().toLocaleLowerCase('ru');
+    let matches = 0;
+    const cards = communityPosts.hidden ? galleryCards : postCards;
+    for (const [index, card] of cards.entries()) {
+      const text = communityPosts.hidden
+        ? frames[index].title
+        : [communityEntries[index].title, ...(communityEntries[index].captions ?? [])].join(' ');
+      card.hidden = !text.toLocaleLowerCase('ru').includes(query);
+      if (!card.hidden) matches++;
+    }
+    communityEmpty.hidden = matches > 0;
+    communityCount.hidden = Boolean(query) || matches === 0;
+  };
+  communitySearchInput.addEventListener('input', filterCommunity);
+  const toggleCommunitySearch = () => {
+    communitySearch.hidden = !communitySearch.hidden;
+    communitySearchButton.setAttribute('aria-expanded', String(!communitySearch.hidden));
+    if (!communitySearch.hidden) {
+      communitySearchInput.focus();
+    } else {
+      communitySearchInput.value = '';
+      filterCommunity();
+      communitySearchButton.focus();
+    }
+  };
+  communitySearchButton.addEventListener('click', toggleCommunitySearch);
+  communitySearchInput.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      toggleCommunitySearch();
+    }
+  });
+
+  const revealCommunity = () => {
+    communities.classList.add('ld-on');
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const visibleCards = communityPosts.hidden ? galleryCards.filter((card) => {
+      if (card.hidden) return false;
+      const bounds = card.getBoundingClientRect();
+      return bounds.bottom > 0 && bounds.top < innerHeight;
+    }) : [];
+    const blocks = [
+      [$('.community-profile', communities)],
+      [communityChannel],
+      [$('.community-nav__row', communityNav), ...visibleCards],
+    ];
+    blocks.forEach((elements, index) => {
+      elements.forEach((element) => animateEntrance(element, {
+        duration: 500, delay: index * 45, distance: 8, blur: 6,
+      }));
+    });
+  };
+
+  let openedTile = -1;
+  const renderSection = (animateEntry = false) => {
+    const tile = galleryCards.findIndex((card) => card.hash === location.hash);
+    const showPosts = location.hash === '#communities/posts' || tile >= 0;
+    const showCommunities = showPosts || location.hash === '#communities';
+    const switchedSection = showCommunities === communities.hidden;
+    const switchedTab = showCommunities && !switchedSection && communityPosts.hidden === showPosts;
+    const channelEnd = switchedTab ? communityChannel.getBoundingClientRect().bottom + scrollY : 0;
+    document.documentElement.classList.toggle('is-community', showCommunities);
     communities.hidden = !showCommunities;
+    feedTabs.hidden = showCommunities;
     $('#stories').hidden = showCommunities;
     $('#posts').hidden = showCommunities;
-    const currentLink = showCommunities ? communitiesLink : feedLink;
-    const otherLink = showCommunities ? feedLink : communitiesLink;
-    currentLink.setAttribute('aria-current', 'page');
-    currentLink.parentElement.classList.add('is-active');
-    otherLink.removeAttribute('aria-current');
-    otherLink.parentElement.classList.remove('is-active');
-    document.title = showCommunities ? 'VK — сообщества' : 'VK — лента';
+    if (showCommunities) feedLink.removeAttribute('aria-current');
+    else feedLink.setAttribute('aria-current', 'page');
+    feedLink.parentElement.classList.toggle('is-active', !showCommunities);
+    document.title = showCommunities ? 'Кусочек Фильма — VK' : 'VK — лента';
+    communityGallery.hidden = showPosts;
+    communityPosts.hidden = !showPosts;
+    for (const tab of communityNav.querySelectorAll('.community-nav__row a')) {
+      const active = tab.hash === (showPosts ? '#communities/posts' : '#communities');
+      if (active) tab.setAttribute('aria-current', 'page');
+      else tab.removeAttribute('aria-current');
+    }
+    filterCommunity();
     if (!showCommunities) fitNames();
+    if (switchedSection) {
+      scrollTo(0, 0);
+      if (showCommunities && animateEntry) revealCommunity();
+    } else if (switchedTab && scrollY > channelEnd) {
+      scrollTo(0, channelEnd);
+    }
+    if (tile >= 0) {
+      openedTile = tile;
+      const { postIndex, slideIndex } = frames[tile];
+      const post = postCards[postIndex];
+      if (post.hidden) {
+        communitySearchInput.value = '';
+        filterCommunity();
+      }
+      post.selectSlide?.(slideIndex);
+      post.scrollIntoView({ block: 'start' });
+    } else if (showCommunities && !showPosts && openedTile >= 0) {
+      const previous = galleryCards[openedTile];
+      openedTile = -1;
+      previous.scrollIntoView({ block: 'center' });
+      previous.focus({ preventScroll: true });
+    } else if (!showCommunities) openedTile = -1;
   };
-  addEventListener('hashchange', renderSection);
-  renderSection();
+  addEventListener('hashchange', () => renderSection(true));
 
   $('#chats').append(...CHATS.map((c, i) => el(`<li data-i="${i}" aria-label="${c.name}" title="${c.name}"><img src="${c.img}" alt=""><span class="chats__label" aria-hidden="true"><span class="chats__x"><i>Отправить</i></span> ${c.dat}</span></li>`)));
 
@@ -283,45 +440,58 @@
   {
     const bar = $('.topbar');
     const bg = $('.topbar-bg');
+    const tabs = $('.feed-tabs');
+    const compact = $('.community-compact', communities);
+    const navAnchor = $('.community-nav-anchor', communities);
     let lastY = scrollY, upRun = 0;
-    const hide = (on) => { bar.classList.toggle('is-hidden', on); bg.classList.toggle('is-hidden', on); };
-    const onScroll = () => {
-      const y = scrollY, dy = y - lastY;
-      lastY = y;
-      bg.classList.toggle('is-top', y < 8);
-      if (y <= 0) { hide(false); upRun = 0; }
-      else if (bar.contains(document.activeElement)) { /* never while typing a search */ }
-      else if (dy > 0) { hide(true); upRun = 0; }                // any step down: away at once
-      else if (dy < 0 && (upRun -= dy) > 6) hide(false);    // a deliberate step up brings it back
-      // the blurred header is showing: something carried passes under it (see the drag code)
-      document.documentElement.classList.toggle('head-on', y >= 8 && !bg.classList.contains('is-hidden'));
+    const hide = (on) => {
+      bar.classList.toggle('is-hidden', on);
+      bg.classList.toggle('is-hidden', on);
+      tabs.classList.toggle('is-hidden', on);
     };
-    addEventListener('scroll', onScroll, { passive: true });
-    onScroll();
-  }
+    const syncHeader = () => {
+      const y = Math.max(0, scrollY);
+      const dy = y - lastY;
+      lastY = y;
+      const inCommunity = !communities.hidden;
+      const navTop = inCommunity ? navAnchor.getBoundingClientRect().top : Infinity;
+      const navPinned = navTop <= 64;
+      const readingSearch = communitySearchInput === document.activeElement;
+      const keyboardFocus = inCommunity && (
+        communityNav.matches(':focus-within') && document.activeElement.matches(':focus-visible')
+        || compact.matches(':focus-within') && document.activeElement.matches(':focus-visible')
+      );
 
-  // ---------- scrolling back up: a post's actions, stuck to the bottom of the screen, climb over its comments.
-  // While they are over them, that post's comments (and their reactions) are hidden; scrolling down or the actions
-  // settling back at the bottom of the post brings them back. Only that post — never all of them at once ----------
-  {
-    let lastY = scrollY;
-    const check = () => {
-      const y = scrollY, up = y < lastY, down = y > lastY;
-      lastY = y;
-      document.querySelectorAll('.post').forEach((p) => {
-        const side = p.querySelector('.cside'), inner = p.querySelector('.rail__inner'), body = p.querySelector('.post__body');
-        if (!side || !inner || !body) return;
-        if (down) { side.classList.remove('is-covered'); return; }
-        if (!up) return;
-        const r = inner.getBoundingClientRect(), b = body.getBoundingClientRect();
-        if (b.bottom < 0 || b.top > innerHeight) return;
-        const list = side.querySelector('.clist').getBoundingClientRect();
-        const stuck = r.bottom < b.bottom - 1;            // pinned to the screen, not resting at the post's bottom
-        const over = list.height > 0 && r.top < list.bottom;   // …and already up over the comments
-        side.classList.toggle('is-covered', stuck && over);
-      });
+      bg.classList.toggle('is-top', y < 8);
+      if (y === 0) { hide(false); upRun = 0; }
+      else if (bar.contains(document.activeElement) || readingSearch || keyboardFocus) { /* keep focused controls in view */ }
+      else if (dy > 0) { hide(true); upRun = 0; }
+      else if (dy < 0 && (upRun -= dy) > 6) hide(false);
+
+      const barHidden = bar.classList.contains('is-hidden');
+      const showCompact = inCommunity && y >= 105 && !barHidden;
+      if (inCommunity) {
+        communities.style.setProperty('--profile-progress', Math.min(1, y / 165));
+        communities.style.setProperty('--channel-progress', Math.max(0, Math.min(1, (250 - navTop) / 185)));
+      }
+      compact.classList.toggle('is-visible', showCompact);
+      compact.inert = !showCompact;
+      communityNav.classList.toggle('is-pinned', navPinned);
+      communityNav.classList.toggle('is-raised', navPinned && barHidden && !readingSearch && !keyboardFocus);
+      // The drag preview uses the same boundary as the visible top bar.
+      document.documentElement.classList.toggle('head-on', y >= 8 && !barHidden);
     };
-    addEventListener('scroll', check, { passive: true });
+    let scheduled = false;
+    const scheduleHeader = () => {
+      if (scheduled) return;
+      scheduled = true;
+      requestAnimationFrame(() => { scheduled = false; syncHeader(); });
+    };
+    addEventListener('scroll', scheduleHeader, { passive: true });
+    addEventListener('resize', scheduleHeader);
+    addEventListener('hashchange', scheduleHeader);
+    addEventListener('pageshow', scheduleHeader);
+    scheduleHeader();
   }
 
   // ---------- VK logo: glides back to the top (like #top, but smooth and without touching the address) ----------
@@ -337,8 +507,11 @@
   const DEAD = [
     ['.menu li:not(.menu__route)', 'is-shake'],
     ['.nav__foot a', 'is-shake'],
-    ['.create', 'is-shake'],
-    ['.post__who', 'is-shake'],
+    ['.create-menu__panel button', 'is-shake'],
+    ['.communities .community-button--icon[aria-disabled="true"]', 'is-wiggle'],
+    ['.communities button[aria-disabled="true"], .community-stats > div, .community-compact__identity', 'is-shake'],
+    ['.community-profile .community-avatar, .community-channel__card', 'is-soft-nudge'],
+    ['.post__who:not(.post__who--link)', 'is-shake'],
     ['.player__track', 'is-shake'],
     ['.c.is-on', 'is-shake'],
     ['.me', 'is-wiggle'],
@@ -359,29 +532,89 @@
     }
   });
   document.addEventListener('animationend', (e) => {
-    if (e.animationName === 'shake' || e.animationName === 'wiggle') e.target.classList.remove('is-shake', 'is-wiggle');
+    if (['shake', 'wiggle', 'soft-nudge'].includes(e.animationName)) {
+      e.target.classList.remove(`is-${e.animationName}`);
+    }
   });
 
   // ---------- posts ----------
   const postsRoot = $('#posts');
   const SHARE_TO = PEOPLE.slice(0, 6);
+  const counterFormat = new Intl.NumberFormat('ru', { maximumFractionDigits: 1 });
+  const counterUnits = ['', 'К', 'М', 'Млрд', 'Т'];
 
-  POSTS.forEach((p) => {
+  function formatCounter(value) {
+    if (value < 1000) return String(value);
+    let scaled = value / 1000;
+    let unit = 1;
+    while (unit < counterUnits.length - 1 && Math.round(scaled * 10) >= 10000) {
+      scaled /= 1000;
+      unit++;
+    }
+    return counterFormat.format(scaled) + counterUnits[unit];
+  }
+
+  const renderCounter = (value) => `<span class="act__num" data-value="${value}" title="${value}">${formatCounter(value)}</span>`;
+  const feedModes = [...document.querySelectorAll('[data-feed-mode]')];
+  const durov = { name: CHATS[0].name, ava: CHATS[0].img, key: 'durov' };
+  const friendsPosts = [
+    {
+      author: durov, ratio: [1456, 946],
+      card: { kicker: 'Павел Дуров', title: 'Telegram исполнилось 12 лет', foot: ['14 августа 2025', ''] },
+      text: 'В честь годовщины Telegram Павел Дуров вспомнил совет отца: подавать пример, радовать людей и оставаться верным своим принципам.',
+      date: '14 августа 2025', likes: 0, comments: 0, shares: 0,
+    },
+    {
+      author: durov, ratio: [1456, 946],
+      card: { kicker: 'Павел Дуров', title: 'Пять подарков ко дню рождения Telegram', foot: ['14 августа 2025', ''] },
+      text: 'Дуров анонсировал лимитированную серию подарков: очки, собаку, замок из песка, доску для сёрфинга и розового фламинго.',
+      date: '14 августа 2025', likes: 0, comments: 0, shares: 0,
+    },
+  ];
+
+  const setFeedMode = (mode) => {
+    feedModes.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.feedMode === mode)));
+    postsRoot.querySelectorAll('.post').forEach((post) => {
+      post.hidden = post.dataset.mode !== mode;
+    });
+  };
+  feedModes.forEach((button) => button.addEventListener('click', () => {
+    setFeedMode(button.dataset.feedMode);
+    update();
+  }));
+
+  for (const [mode, posts] of [['all', POSTS], ['friends', friendsPosts]]) {
+    posts.forEach((post) => postsRoot.append(renderPost(post, mode)));
+  }
+  setFeedMode('all');
+  communityEntries.forEach(({ title, photos, likes, comments, shares }) => {
+    const post = renderPost({
+      author: KUSOCHEK, ratio: [4, 3], slides: photos.map((photo) => `kusochek/${photo}.jpg`),
+      text: title, likes, comments, shares,
+    }, 'community');
+    postCards.push(post);
+    communityPosts.append(post);
+  });
+  renderSection();
+
+  function renderPost(p, mode) {
     const slides = p.slides || [];
     const many = slides.length > 1;
-    const ratio = `${p.ratio[0]} / ${p.ratio[1]}`;
+    const ratio = p.ratio.join(' / ');
+    const communityPost = mode === 'community';
+    const linksToCommunity = p.author.key === 'kusochek' && !communityPost;
     const frame = p.card
       ? `<div class="media__frame card-text">
            <span class="card-text__kicker">${p.card.kicker}</span>
            <span class="card-text__title">${p.card.title}</span>
            <span class="card-text__foot"><span>${p.card.foot[0]}</span><span>${p.card.foot[1]}</span></span>
          </div>`
-      : `<div class="media__frame"><div class="media__track" style="--ratio:${ratio}">${slides.map((s) => `<img src="${A(s)}" alt="">`).join('')}</div></div>`;
+      : `<div class="media__frame"><div class="media__track" style="--ratio:${ratio}">${slides.map((s) => `<img src="${A(s)}" alt=""${communityPost ? ' loading="lazy"' : ''}>`).join('')}</div></div>`;
 
     const node = el(`
-      <article class="post" data-key="${p.author.key}">
+      <article class="post" data-key="${p.author.key}" data-mode="${mode}">
         <header class="post__head">
-          <span class="post__who"><img class="post__ava" src="${p.author.ava}" alt=""><span class="post__author">${p.author.name}</span></span>
+          ${linksToCommunity ? `<a class="post__who post__who--link" href="#communities" aria-label="Открыть сообщество Кусочек Фильма"><img class="post__ava" src="${p.author.ava}" alt=""><span class="post__author">${p.author.name}</span></a>` : `<span class="post__who"><img class="post__ava" src="${p.author.ava}" alt=""><span class="post__author">${p.author.name}</span></span>`}
           <button class="post__more" aria-label="Ещё"><i class="sf sf-more">${SF.more}</i></button>
         </header>
         <div class="post__body">
@@ -401,12 +634,12 @@
                   </div></div>
                   <span class="act__icon">${likeGlyph(p.liked)}</span>
                   <span class="act__label">${p.liked ? 'Не нравится' : 'Нравится'}</span>
-                  <span class="act__num">${p.likes}</span>
+                  ${renderCounter(p.likes)}
                 </div>
                 <div class="act act--comment">
                   <span class="act__icon"><i class="sf sf-rounded sf-20">${SF.bubble}</i></span>
                   <span class="act__label">Комментарии</span>
-                  <span class="act__num">${p.comments}</span>
+                  ${renderCounter(p.comments)}
                 </div>
               </div>
               <div class="act act--share" style="--n:${SHARE_TO.length + 1}">
@@ -416,7 +649,7 @@
                 </div></div>
                 <span class="act__icon"><i class="sf sf-rounded sf-20">${SF.share}</i></span>
                 <span class="act__label">Поделиться</span>
-                <span class="act__num">${p.shares}</span>
+                ${renderCounter(p.shares)}
               </div>
             </div>
           </div>
@@ -424,16 +657,16 @@
         </div>
         <div class="post__text">
           <p>${nb(p.text)}</p>
-          <span class="post__date">${p.date}</span>
+          ${p.date ? `<span class="post__date">${p.date}</span>` : ''}
         </div>
       </article>`);
 
-    postsRoot.append(node);
     node._post = p;
     node._state = { likes: p.likes, comments: p.comments, shares: p.shares, reaction: p.liked || null };
     wireGallery(node, slides.length);
     wireActions(node);
-  });
+    return node;
+  }
 
   // ---------- gallery ----------
   function wireGallery(node, n) {
@@ -442,23 +675,26 @@
     const prev = $('.media__nav--prev', node), next = $('.media__nav--next', node);
     const count = $('.media__count', node);
     let i = 0;
-    const go = (d) => {
-      i = Math.max(0, Math.min(n - 1, i + d));
+    node.selectSlide = (index) => {
+      i = Math.max(0, Math.min(n - 1, index));
       track.style.transform = `translateX(${-i * 100}%)`;
       prev.disabled = i === 0;
       next.disabled = i === n - 1;
       count.textContent = `${i + 1} / ${n}`;
     };
-    prev.onclick = (e) => { e.stopPropagation(); go(-1); };
-    next.onclick = (e) => { e.stopPropagation(); go(1); };
+    prev.onclick = (e) => { e.stopPropagation(); node.selectSlide(i - 1); };
+    next.onclick = (e) => { e.stopPropagation(); node.selectSlide(i + 1); };
   }
 
   // ---------- actions ----------
   // only the digits that actually change roll in (12 → 13 moves just the «3»; 19 → 20 moves both);
   // up rolls in from below, down from above
   function setNum(numEl, v) {
-    const was = numEl.textContent.trim(), now = String(v);
-    const up = Number(now) >= Number(was);
+    const was = numEl.textContent.trim(), now = formatCounter(v);
+    const up = v >= Number(numEl.dataset.value);
+    numEl.dataset.value = v;
+    numEl.title = v;
+    if (was === now) return;
     const pad = Math.max(was.length, now.length);
     const a = was.padStart(pad, ' '), b = now.padStart(pad, ' ');
     numEl.innerHTML = [...b].map((ch, i) => (ch === ' ' ? '' :
@@ -755,25 +991,36 @@
   // ---------- live layer: comment list (right of the image) + levitating reactions (bottom-left) ----------
   const MAX_COMMENTS = 4;     // how many rows (comments + reactions) the column shows at once
   const STEP_MS = 1100;       // at most one comment change per this interval, so each can be read
+  const communityCommentSamples = [
+    'Добавлю в список на выходные', 'Какой кадр!', 'Хочется пересмотреть', 'Сохранила, спасибо за подборку',
+  ];
+
   function seed(node) {
+    node._comments = [];
     const p = node._post;
+    const communityPost = node.dataset.mode === 'community';
     const H = 556 * p.ratio[1] / p.ratio[0];
     const n = Math.max(3, Math.min(5, Math.round(H / 140)));
-    const pool = COMMENTS[node.dataset.key].slice().sort(() => Math.random() - 0.5);
-    node._comments = [];
-    for (let i = 0; i < n; i++) {
-      addComment(node, { who: pick(PEOPLE), text: pool[i % pool.length], at: 0.04 + (0.46 * i) / n, rx: Math.random() < 0.75 ? pick(AVATAR_REACTIONS) : null });
+    const pool = communityPost ? communityCommentSamples : (COMMENTS[node.dataset.key] || []);
+    const shuffled = pool.slice().sort(() => Math.random() - 0.5);
+    const commentSlots = communityPost ? Math.min(n, p.comments, shuffled.length) : n;
+    for (let i = 0; i < commentSlots && shuffled.length; i++) {
+      addComment(node, {
+        who: pick(PEOPLE), text: shuffled[i % shuffled.length], at: 0.04 + (0.46 * i) / n,
+        rx: Math.random() < 0.75 ? pick(AVATAR_REACTIONS) : null, counted: communityPost,
+      });
     }
     // then reactions: rows styled exactly like the comment rows (avatar + reaction micro label), after the comments
     const people = PEOPLE.slice().sort(() => Math.random() - 0.5);
-    const k = Math.max(2, Math.min(4, n - 1));
+    const reactionSlots = Math.max(2, Math.min(4, n - 1));
+    const k = communityPost ? Math.min(p.likes, reactionSlots) : reactionSlots;
     for (let i = 0; i < k; i++) {
       addComment(node, { who: people[i], react: pick(AVATAR_REACTIONS), at: 0.56 + (0.34 * i) / k });
     }
   }
 
   // comments are revealed by scroll progress: each one has its own threshold `at`
-  function addComment(node, { who, text, at, mine, rx, react }) {
+  function addComment(node, { who, text, at, mine, rx, react, counted = false }) {
     const li = document.createElement('li');
     li.className = 'c' + (mine ? ' is-mine' : '') + (react ? ' c--rx' : '');
     // each badge leans its own way: random side, random amount
@@ -783,7 +1030,7 @@
       : `<span class="c__ava"><img src="${who.img}" alt="">${rx ? `<img class="c__rx" ${lean} src="${rx.src}" alt="${rx.label}">` : ''}</span><span class="c__text">${esc(nb(text))}</span>`;
     const list = $('.clist', node);
     // reaction rows never touch the comment counter
-    const item = { el: li, at, shown: false, counted: !!mine || !!react };
+    const item = { el: li, at, shown: false, counted: counted || !!mine || !!react };
     const after = node._comments.findIndex((c) => c.at > at);
     if (after === -1) { list.append(li); node._comments.push(item); }
     else { list.insertBefore(li, node._comments[after].el); node._comments.splice(after, 0, item); }
@@ -835,7 +1082,9 @@
   }
 
   function update() {
-    document.querySelectorAll('.post').forEach((node) => {
+    const root = communities.hidden ? postsRoot : communityPosts;
+    if (root.hidden) return;
+    root.querySelectorAll('.post:not([hidden])').forEach((node) => {
       const p = progress(node);
       stepComments(node, p);
     });
@@ -869,12 +1118,15 @@
     .filter((im) => { const r = im.getBoundingClientRect(); return !im.complete && r.width && r.bottom > 0 && r.top < innerHeight; })
     .map((im) => new Promise((ok) => { im.addEventListener('load', ok, { once: true }); im.addEventListener('error', ok, { once: true }); })));
   const frame = () => new Promise((ok) => requestAnimationFrame(ok));
-  const blurIn = (els) => els.forEach((n) => {
-    n.classList.add('ld-on');
-    n.animate([
-      { opacity: 0, filter: 'blur(10px)', translate: '0 12px' },
+  const animateEntrance = (element, { duration = 700, delay = 0, distance = 12, blur = 10 } = {}) => {
+    element.animate([
+      { opacity: 0, filter: `blur(${blur}px)`, translate: `0 ${distance}px` },
       { opacity: 1, filter: 'blur(0px)', translate: '0 0' },
-    ], { duration: 700, easing: 'cubic-bezier(.22, 1, .36, 1)' });
+    ], { duration, delay, fill: 'backwards', easing: 'cubic-bezier(.22, 1, .36, 1)' });
+  };
+  const blurIn = (els) => els.forEach((element) => {
+    element.classList.add('ld-on');
+    animateEntrance(element);
   });
   // logo hover: the glint turns after the cursor. The angle is kept continuous (no jump across 0°/360°), so the
   // streaks always take the short way round
@@ -903,7 +1155,10 @@
     const parts = [
       { els: sel('.search, .player, .create, .me, .side__top .icon-btn') },
       { els: sel('.menu li, .nav__foot') },
-      { els: sel('.story-cell'), extra: posts, show: () => posts.forEach((p) => p.classList.add('is-in')),
+      { els: sel('.story-cell'), extra: posts, show: () => {
+        posts.forEach((p) => p.classList.add('is-in'));
+        if (!communities.hidden && !communities.classList.contains('ld-on')) revealCommunity();
+      },
         after: () => sel('.post').forEach((node) => io.observe(node)) },
       { els: sel('.chats li, .chats__all, .pip') },
     ];
@@ -947,6 +1202,15 @@
 
     // what can be dragged, and how it looks while carried
     const SOURCES = [
+      { sel: '.community-gallery__tile', lift: 1, over: 1,
+        ghost: (src) => $('img', src).cloneNode() },
+      { sel: '.community-posts .post__text', lift: 1, over: 1, chip: true,
+        ghost: (src, node) => {
+          const chip = document.createElement('div');
+          chip.className = 'drag-chip';
+          chip.append($('.post__ava', node).cloneNode(), Object.assign(document.createElement('span'), { textContent: src.textContent.trim() }));
+          return chip;
+        } },
       { sel: '.media__frame', lift: 1, over: 1,   // taken at its own size: it only shrinks on the way (see move)
         ghost: (src, node) => {
           const slides = src.querySelectorAll('.media__track img');
@@ -1061,7 +1325,7 @@
       }, 0);
     };
 
-    // copies of the logo and the avatar/bell, laid over the header while something is carried under it
+    // Copies of the logo and bell, laid over the header while something is carried under it
     // (the originals sit in the side columns' own layers and can't rise above the carried picture)
     const over = document.createElement('div');
     over.className = 'head-over'; over.setAttribute('aria-hidden', 'true');
@@ -1360,17 +1624,20 @@
 
     document.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 || e.target.closest('button:not(.story)')) return;   // a story is a button, and draggable
+      if (e.target.closest('a.post__who--link')) return;   // this community header navigates on click
       const kind = SOURCES.find((k) => e.target.closest(k.sel));
       if (!kind) return;
       const src = e.target.closest(kind.sel);
       if (src.classList.contains('is-closing') || src.classList.contains('is-closed')) return;
       e.preventDefault();
-      drag = { kind, src, node: src.closest('.post'), x: e.clientX, y: e.clientY, active: false, row: null };
+      const tile = galleryCards.indexOf(src);
+      const node = tile >= 0 ? postCards[frames[tile].postIndex] : src.closest('.post');
+      drag = { kind, src, node, x: e.clientX, y: e.clientY, active: false, row: null };
       addEventListener('pointermove', move);
       addEventListener('pointerup', finish, { once: true });
       addEventListener('pointercancel', finish, { once: true });
     });
-    document.addEventListener('dragstart', (e) => { if (e.target.closest?.('.media__frame, #pip, .player__track, .post__who, .story')) e.preventDefault(); });
+    document.addEventListener('dragstart', (e) => { if (e.target.closest?.('.community-gallery__tile, .media__frame, #pip, .player__track, .post__who, .story')) e.preventDefault(); });
   }
 
   // ---------- story viewer: grows out of the avatar with a blur, vertical, centred ----------
@@ -1425,25 +1692,26 @@
   const easeInOut = (u) => (u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
   // u = 0 is the avatar end. Opening lifts off the avatar exactly; closing (orb = true) collapses
   // the story into a blurred, white-lit round orb that dissolves into the avatar.
-  const morphKeys = (from, t, orb) => {
+  const morphKeys = (from, t, orb, radius = 16) => {
     const fc = { x: from.left + from.width / 2, y: from.top + from.height / 2 };
     const tc = { x: t.left + t.width / 2, y: t.top + t.height / 2 };
     const keys = [];
     for (let i = 0; i <= 24; i++) {
       const u = i / 24, p = easeOut(u), q = easeInOut(u);
       const w = from.width + (t.width - from.width) * p;
-      const h = w * (1 + (t.height / t.width - 1) * q);
+      const ratio = from.height / from.width;
+      const h = w * (ratio + (t.height / t.width - ratio) * q);
       const cx = fc.x + (tc.x - fc.x) * p, cy = fc.y + (tc.y - fc.y) * p;
       keys.push({
         left: `${cx - w / 2}px`, top: `${cy - h / 2}px`, width: `${w}px`, height: `${h}px`,
         ...(orb ? {
           // rounds into a circle on the last stretch, stays blurred, and dissolves on the avatar
-          borderRadius: `${16 * SM() + (w / 2 - 16 * SM()) * Math.pow(1 - Math.min(1, u / 0.6), 0.6)}px`,
+          borderRadius: `${radius * SM() + (w / 2 - radius * SM()) * Math.pow(1 - Math.min(1, u / 0.6), 0.6)}px`,
           filter: `blur(${Math.max(14 * (1 - Math.min(1, u / 0.4)), 80 * Math.pow(1 - u, 1.2) * Math.min(1, w / 300))}px)`,
           opacity: Math.min(1, u / 0.16),
         } : {
           // blur is zero exactly on the avatar, heavy mid-flight, zero again in place
-          borderRadius: `${(11.2 + (16 - 11.2) * p) * SM()}px`,
+          borderRadius: `${(11.2 + (radius - 11.2) * p) * SM()}px`,
           filter: `blur(${80 * Math.pow(1 - u, 1.2) * Math.min(1, w / 300) * Math.min(1, u / 0.14)}px)`,
           opacity: 1,
         }),
@@ -1452,9 +1720,12 @@
     return keys;
   };
   let svAnims = [];
+  const morphTiming = (reverse) => ({
+    duration: reverse ? 420 : 520, easing: 'linear', fill: 'both', direction: reverse ? 'reverse' : 'normal',
+  });
   const runMorph = (from, t, reverse) => {
     svAnims.forEach((a) => a.cancel());
-    const opts = { duration: reverse ? 420 : 520, easing: 'linear', fill: 'both', direction: reverse ? 'reverse' : 'normal' };
+    const opts = morphTiming(reverse);
     const soft = { ...opts, easing: 'cubic-bezier(.4, 0, .2, 1)' };
     svAnims = [
       svFrame.animate(morphKeys(from, t, reverse), opts),
@@ -1528,6 +1799,90 @@
     place(t, 16);
     Object.assign(svHead.style, { left: `${t.left}px`, top: `${t.top - 38}px`, width: `${t.width}px` });
   });
+
+  // The Create menu shares the story viewer's origin-to-target morph.
+  {
+    const create = $('.topbar .create');
+    const items = [['story', 'История'], ['post', 'Пост'], ['clip', 'Клип'], ['video', 'Видео'], ['draft', 'Черновики'], ['scheduled', 'Отложенные']];
+    const divider = '<img class="create-menu__divider" src="assets/create/divider.svg" alt="">';
+    const menu = el(`<div class="create-menu" hidden role="dialog" aria-modal="true" aria-label="Создать">
+      <div class="create-menu__backdrop"></div>
+      <img class="create-menu__logo" src="assets/vk-logo.svg" width="40" height="40" alt="">
+      <button class="create create-menu__trigger" aria-label="Закрыть меню создания">${create.innerHTML}</button>
+      <div class="create-menu__panel" id="create-options">
+        <div class="create-menu__items">
+          <div class="create-menu__account"><img src="${ME.img}" width="20" height="20" alt="">Валентина<img src="assets/create/account.svg" alt=""></div>
+          ${divider}
+          ${items.map(([id, label]) => `${id === 'draft' ? divider : ''}<button type="button" aria-disabled="true"><img src="assets/create/${id}.svg" alt="">${label}</button>`).join('')}
+        </div>
+      </div>
+    </div>`);
+    document.body.append(menu);
+    create.setAttribute('aria-haspopup', 'dialog');
+    create.setAttribute('aria-expanded', 'false');
+    const panel = $('.create-menu__panel', menu);
+    const trigger = $('.create-menu__trigger', menu);
+    const backdrop = $('.create-menu__backdrop', menu);
+    const background = [$('.app'), $('.topbar')];
+    let animations = [], closing = false;
+    const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    function placeMenu() {
+      const origin = create.getBoundingClientRect();
+      const width = panel.offsetWidth;
+      const height = panel.offsetHeight;
+      const target = { left: Math.max(8, origin.left - width), top: origin.bottom, width, height };
+      Object.assign(panel.style, { left: `${target.left}px`, top: `${target.top}px` });
+      Object.assign(trigger.style, { left: `${origin.left}px`, top: `${origin.top}px`, width: `${origin.width}px` });
+      return { origin, target };
+    }
+
+    function animateMenu(reverse) {
+      animations.forEach((animation) => animation.cancel());
+      const { origin, target } = placeMenu();
+      if (reduced()) return Promise.resolve();
+      const timing = morphTiming(reverse);
+      animations = [
+        panel.animate(morphKeys(origin, target, reverse, 11), timing),
+        $('.create-menu__items', panel).animate([{ opacity: 0 }, { opacity: 0, offset: .48 }, { opacity: 1 }], timing),
+        backdrop.animate([{ opacity: 0 }, { opacity: 1 }], { ...timing, easing: 'ease-out' }),
+      ];
+      return animations[0].finished;
+    }
+
+    function closeMenu() {
+      if (menu.hidden || closing) return;
+      closing = true;
+      animateMenu(true).then(() => {
+        menu.hidden = true;
+        background.forEach((element) => { element.inert = false; });
+        create.setAttribute('aria-expanded', 'false');
+        create.focus({ preventScroll: true });
+        closing = false;
+      });
+    }
+
+    create.addEventListener('click', () => {
+      menu.hidden = false;
+      create.setAttribute('aria-expanded', 'true');
+      background.forEach((element) => { element.inert = true; });
+      trigger.focus({ preventScroll: true });
+      animateMenu(false).then(() => animations.forEach((animation) => animation.cancel())).catch(() => {});
+    });
+    trigger.addEventListener('click', closeMenu);
+    backdrop.addEventListener('click', closeMenu);
+    menu.addEventListener('wheel', (event) => event.preventDefault(), { passive: false });
+    menu.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') closeMenu();
+      if (event.key === 'Tab') event.preventDefault();
+    });
+    addEventListener('resize', () => {
+      if (!menu.hidden && !closing) {
+        animations.forEach((animation) => animation.cancel());
+        placeMenu();
+      }
+    });
+  }
 
   // play ⇄ pause: the old glyph blurs out, the new one blurs in
   const swapGlyph = (btn, glyph) => {
@@ -1707,13 +2062,13 @@
       // the room kept for the video folds away and the dock glides down into the corner
       reserve.disconnect();
       dock.classList.remove('has-pip');   // the frame opens onto the bottom of the screen too
-      dock.animate([{ marginBottom: `${dock.style.marginBottom}` }, { marginBottom: '0px' }],
+      dock.animate([{ marginBottom: dock.style.getPropertyValue('--pip-room') }, { marginBottom: '0px' }],
         { duration: 560, delay: 140, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'forwards' });
     });
     // the video is pinned to the bottom-right corner; the chats dock keeps room for it right above
     const dock = $('.chats');
     // 16 = 8 between the video and the drop frame + the frame's own 8px around the dock
-    const keepRoom = () => { dock.style.marginBottom = `${pip.offsetHeight + 16}px`; };
+    const keepRoom = () => { dock.style.setProperty('--pip-room', `${pip.offsetHeight + 16}px`); };
     dock.classList.add('has-pip');
     const reserve = new ResizeObserver(keepRoom);
     reserve.observe(pip);

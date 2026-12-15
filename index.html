@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>VK — лента</title>
-  <link rel="stylesheet" href="styles.css?v=20261216k">
+  <link rel="stylesheet" href="styles.css?v=20261218i">
   <!-- held hidden until the fonts (SF Symbols live in SF Pro) are in, then everything blurs in step by step -->
   <script>document.documentElement.classList.add('ld')</script>
 </head>
@@ -36,6 +36,22 @@
   <!-- backdrop for the sticky top bar, the full width of the screen: white fading down over a blur that goes 10px → 0 -->
   <div class="topbar-bg is-top" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 
+  <header class="topbar" aria-label="Панель сайта">
+    <div class="player">
+      <div class="player__track" id="player">
+        <div class="player__cover"><img src="assets/people/p3.jpg" alt=""><span class="wave" aria-hidden="true"><i style="--h:5px;--d:-.2s"></i><i style="--h:10px;--d:-.6s"></i><i style="--h:14px;--d:-.1s"></i><i style="--h:9px;--d:-.45s"></i><i style="--h:5px;--d:-.8s"></i></span></div>
+        <div class="player__title"><span>Гимн ВКонтакте — Директор Всего</span></div>
+        <div class="player__ctrl">
+          <button class="pc pc--toggle" aria-label="Пауза"><i class="sf">&#x100286;</i></button>
+          <button class="pc pc--next" aria-label="Следующий трек"><i class="sf">&#x100290;</i></button>
+        </div>
+      </div>
+    </div>
+    <label class="search"><span class="sf-search" aria-hidden="true">&#x1002AB;</span><input placeholder="Поиск" aria-label="Поиск"></label>
+    <button class="create" aria-label="Создать"><span aria-hidden="true">&#x10017C;</span><span class="create__label"> Создать</span></button>
+    <img class="me" src="assets/people/p1.jpg" width="40" height="40" alt="Профиль">
+  </header>
+
   <div class="app">
     <!-- LEFT NAV -->
     <aside class="nav">
@@ -48,7 +64,6 @@
           <li><i class="sf sf-nav">&#x100284;</i>Видео</li>
           <li><i class="sf sf-nav">&#x10046A;</i>Музыка</li>
           <li><i class="sf sf-nav">&#x100364;</i>Маркет</li>
-          <li class="menu__route"><a id="communities-link" href="#communities"><svg class="sf-nav" aria-hidden="true"><use href="#i-person"></use></svg>Сообщества</a></li>
           <li><i class="sf sf-nav">&#x10026A;</i>Профиль</li>
           <li><i class="sf sf-nav">&#x100360;</i>Ещё</li>
         </ul>
@@ -58,26 +73,93 @@
 
     <!-- FEED -->
     <main class="feed">
-      <div class="topbar">
-        <!-- search, then the music track, and «Создать» in the far right corner — no plates -->
-        <label class="search"><span class="sf-search">&#x1002AB; </span><input placeholder="Поиск" aria-label="Поиск"></label>
-        <div class="player">
-          <div class="player__track" id="player">
-            <div class="player__cover"><img src="assets/people/p3.jpg" alt=""><span class="wave" aria-hidden="true"><i style="--h:5px;--d:-.2s"></i><i style="--h:10px;--d:-.6s"></i><i style="--h:14px;--d:-.1s"></i><i style="--h:9px;--d:-.45s"></i><i style="--h:5px;--d:-.8s"></i></span></div>
-            <div class="player__title"><span>Гимн ВКонтакте — Директор Всего</span></div>
-            <div class="player__ctrl">
-              <button class="pc pc--toggle" aria-label="Пауза"><i class="sf">&#x100286;</i></button>
-              <button class="pc pc--next" aria-label="Следующий трек"><i class="sf">&#x100290;</i></button>
-            </div>
-          </div>
-        </div>
-        <button class="create">&#x10017C; Создать</button>
-      </div>
+      <nav class="feed-tabs" aria-label="Лента">
+        <button class="feed-tabs__button" type="button" aria-pressed="true" data-feed-mode="all">Лента</button>
+        <button class="feed-tabs__button" type="button" aria-pressed="false" data-feed-mode="friends">Друзья</button>
+      </nav>
       <div class="stories" id="stories"></div>
       <div class="posts" id="posts"></div>
       <section class="communities" id="communities-view" aria-labelledby="communities-title" hidden>
-        <h1 id="communities-title">Сообщества</h1>
-        <p>Здесь появятся сообщества.</p>
+        <header class="community-profile">
+          <h1 id="communities-title">Кусочек Фильма</h1>
+          <div class="community-profile__body">
+            <img class="community-avatar" src="assets/kusochek/avatar.jpg" width="162" height="162" alt="">
+            <div class="community-profile__details">
+              <dl class="community-stats">
+                <div><dt>подписчиков</dt><dd>530,2K</dd></div>
+                <div><dt>постов</dt><dd>5 057</dd></div>
+                <div class="community-mutual">
+                  <dt>друга подписаны</dt>
+                  <dd>2<span class="community-mutual__avatars" aria-hidden="true">
+                    <img src="assets/kusochek/mutual-friend-2.png" width="18" height="18" alt="">
+                    <img src="assets/kusochek/mutual-friend-3.png" width="18" height="18" alt="">
+                  </span></dd>
+                </div>
+              </dl>
+              <p>Авторское сообщество о кино, здесь вы познакомитесь с интересными фильмами на любой вкус.</p>
+              <div class="community-actions">
+                <button class="community-button community-button--primary" aria-disabled="true">Подписаться</button>
+                <button class="community-button" aria-disabled="true">Написать</button>
+                <button class="community-button community-button--icon" aria-disabled="true" aria-label="Ещё"><i class="sf" aria-hidden="true">&#x100360;</i></button>
+              </div>
+            </div>
+          </div>
+        </header>
+        <section class="community-channel" aria-labelledby="community-channel-title">
+          <h2 id="community-channel-title">Канал
+            <svg aria-hidden="true"><use href="#i-chev-r"></use></svg>
+          </h2>
+          <div class="community-channel__cards">
+            <div class="community-channel__card">
+              <img src="assets/kusochek/channel-2478.jpg" width="67" height="67" alt="Гениальный сериал"><time datetime="2026-12-11">11 дек</time>
+            </div>
+            <div class="community-channel__card">
+              <img class="community-channel__image--heart" src="assets/kusochek/channel-2477.jpg" width="67" height="67" alt="Новые похождения Клиффа Бута"><time datetime="2026-12-10">10 дек</time>
+            </div>
+            <div class="community-channel__card">
+              <p class="community-channel__preview">«Унесённые призраками» возвращаются в прокат к 25-летию. В кино с 17 декабря.</p>
+              <time datetime="2026-12-08">8 дек</time>
+            </div>
+            <div class="community-channel__card">
+              <p class="community-channel__preview">В «Маленькой мисс Счастье» Олив едет на детский конкурс красоты вместе со всей семьёй.</p>
+              <time datetime="2026-12-06">6 дек</time>
+            </div>
+            <div class="community-channel__card">
+              <img class="community-channel__image--round" src="assets/kusochek/channel-2457.jpg" width="67" height="67" alt="Кутюр"><time datetime="2026-11-27T19:04:00+03:00">27 ноя</time>
+            </div>
+          </div>
+        </section>
+        <div class="community-compact" inert>
+          <div class="community-compact__identity">
+            <img class="community-avatar" src="assets/kusochek/avatar.jpg" width="40" height="40" alt="">
+            <strong>Кусочек Фильма</strong>
+          </div>
+          <div class="community-actions">
+            <button class="community-button community-button--icon" aria-label="Информация о сообществе" aria-disabled="true"><img src="assets/kusochek/header-info.svg" width="20" height="20" alt=""></button>
+            <button class="community-button community-button--icon" aria-label="Написать" aria-disabled="true"><img src="assets/kusochek/header-message.svg" width="20" height="20" alt=""></button>
+            <button class="community-button community-button--primary" aria-disabled="true">Подписаться</button>
+          </div>
+        </div>
+        <div class="community-nav-anchor" aria-hidden="true"></div>
+        <nav class="community-nav" aria-label="Разделы сообщества">
+          <div class="community-nav__row">
+            <a href="#communities" aria-current="page">Главная</a>
+            <a href="#communities/posts">Посты</a>
+            <button aria-disabled="true">ВК Донат</button>
+            <button aria-disabled="true">Клипы</button>
+            <button aria-disabled="true">Видео</button>
+            <button class="community-search-button" aria-label="Поиск по публикациям" aria-controls="community-search" aria-expanded="false">
+              <svg aria-hidden="true"><use href="#i-search"></use></svg>
+            </button>
+          </div>
+          <label class="community-search" id="community-search" hidden>
+            <input type="search" aria-label="Фильм или подборка" placeholder="Фильм или подборка">
+          </label>
+        </nav>
+        <div class="community-gallery" aria-label="Кадры из публикаций"></div>
+        <div class="community-posts" aria-label="Публикации" hidden></div>
+        <p class="community-post-count"></p>
+        <p class="community-no-results" role="status" hidden>По этому запросу ничего не нашлось.</p>
       </section>
     </main>
 
@@ -85,11 +167,7 @@
     <aside class="side">
       <div class="side__inner">
         <div class="side__top">
-          <!-- the avatar, with notifications right under it -->
-          <div class="me-col">
-            <img class="me" src="assets/people/p1.jpg" width="40" height="40" alt="Профиль">
-            <button class="icon-btn" aria-label="Уведомления"><i class="sf sf-rounded sf-21">&#x1002DA;</i></button>
-          </div>
+          <button class="icon-btn" aria-label="Уведомления"><i class="sf sf-rounded sf-21">&#x1002DA;</i></button>
         </div>
         <!-- chats: a dock of square avatars in the bottom-right corner (Figma 267:270); sits above the video while it is open -->
         <section class="chats" aria-label="Чаты">
@@ -111,6 +189,6 @@
     <div class="pip__scrub" aria-label="Перемотка"></div>
   </div>
   <div class="toast" id="toast"></div>
-  <script src="app.js?v=20261216k"></script>
+  <script src="app.js?v=20261218i"></script>
 </body>
 </html>
