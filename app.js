@@ -476,7 +476,7 @@
       compact.classList.toggle('is-visible', showCompact);
       compact.inert = !showCompact;
       communityNav.classList.toggle('is-pinned', navPinned);
-      communityNav.classList.toggle('has-own-backdrop', navPinned && pageHeaderHidden);
+      communityNav.classList.toggle('is-scrolling-away', pageHeaderHidden && !readingSearch && !keyboardFocus);
       // The drag preview follows the full-width header backdrop.
       document.documentElement.classList.toggle('head-on', y >= 8 && !pageHeaderHidden);
     };
